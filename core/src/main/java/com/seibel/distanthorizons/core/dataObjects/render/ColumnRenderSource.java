@@ -64,7 +64,7 @@ public class ColumnRenderSource extends AbstractPhantomArrayList
 	public long pos;
 	public int yOffset;
 	
-	/** the columns this source holds, max is exclusive */
+	/** the columns this source holds, min is inclusive, max is exclusive */
 	public final int minX;
 	public final int maxX;
 	public final int minZ;
@@ -125,6 +125,7 @@ public class ColumnRenderSource extends AbstractPhantomArrayList
 		
 		if (adjDirection == null)
 		{
+			// the full data source is populated
 			this.minX = 0;
 			this.maxX = WIDTH;
 			this.minZ = 0;
@@ -132,6 +133,7 @@ public class ColumnRenderSource extends AbstractPhantomArrayList
 		}
 		else
 		{
+			// only part of the data source will be populated/needed
 			long encodedMinMaxPos = FullDataMinMaxPosUtil.getEncodedMinMaxPos(adjDirection);
 			this.minX = FullDataMinMaxPosUtil.getAdjMinX(encodedMinMaxPos);
 			this.maxX = FullDataMinMaxPosUtil.getAdjMaxX(encodedMinMaxPos);
