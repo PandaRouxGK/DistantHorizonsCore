@@ -137,9 +137,20 @@ public class F3Screen
 		// thread pools
 		if (Config.Client.Advanced.Debugging.F3Screen.showThreadPools.get())
 		{
+			// render loads not handed out yet
+			int waitingRenderLoadCount = 0;
+			for (IDhLevel level : levelIterator)
+			{
+				RenderBufferHandler renderBufferHandler = level.getRenderBufferHandler();
+				if (renderBufferHandler != null)
+				{
+					waitingRenderLoadCount += renderBufferHandler.lodQuadTree.getWaitingRenderLoadCount();
+				}
+			}
+
 			// multi thread pools
 			messageList.add(PriorityTaskPicker.Executor.getThreadPoolStatString("World Gen/Import", ThreadPoolUtil.getWorldGenExecutor()));
-			messageList.add(PriorityTaskPicker.Executor.getThreadPoolStatString("Render Load", ThreadPoolUtil.getRenderLoadingExecutor()));
+			messageList.add(PriorityTaskPicker.Executor.getThreadPoolStatString("Render Load", ThreadPoolUtil.getRenderLoadingExecutor(), waitingRenderLoadCount));
 			messageList.add(PriorityTaskPicker.Executor.getThreadPoolStatString("File Handler", ThreadPoolUtil.getFileHandlerExecutor()));
 			messageList.add(PriorityTaskPicker.Executor.getThreadPoolStatString("Update Propagator", ThreadPoolUtil.getUpdatePropagatorExecutor()));
 			messageList.add(PriorityTaskPicker.Executor.getThreadPoolStatString("LOD Builder", ThreadPoolUtil.getChunkToLodBuilderExecutor()));

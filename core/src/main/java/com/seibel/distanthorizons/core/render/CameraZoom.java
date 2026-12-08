@@ -9,7 +9,6 @@ import com.seibel.distanthorizons.core.util.math.DhMat4f;
 import com.seibel.distanthorizons.core.util.math.DhVec3f;
 import com.seibel.distanthorizons.core.wrapperInterfaces.minecraft.IMinecraftRenderWrapper;
 import com.seibel.distanthorizons.coreapi.util.MathUtil;
-import org.joml.Vector4f;
 
 /**
  * Describes how far the camera is currently zoomed in
@@ -55,9 +54,9 @@ public class CameraZoom
 	public double lookDirectionZ;
 	
 	/** where the crosshair hits the LODs */
-	public double crosshairTargetX;
+	public double crosshairTargetBlockPosX;
 	/** where the crosshair hits the LODs */
-	public double crosshairTargetZ;
+	public double crosshairTargetBlockPosZ;
 	public boolean hasCrosshairTarget = false;
 	
 	
@@ -182,8 +181,8 @@ public class CameraZoom
 	private void set(CameraZoom that)
 	{
 		this.set(that.magnification, that.coneTanHalfAngle, that.lookDirectionX, that.lookDirectionZ);
-		this.crosshairTargetX = that.crosshairTargetX;
-		this.crosshairTargetZ = that.crosshairTargetZ;
+		this.crosshairTargetBlockPosX = that.crosshairTargetBlockPosX;
+		this.crosshairTargetBlockPosZ = that.crosshairTargetBlockPosZ;
 		this.hasCrosshairTarget = that.hasCrosshairTarget;
 	}
 	private void set(double magnification, double coneTanHalfAngle, double lookDirectionX, double lookDirectionZ)
@@ -206,10 +205,13 @@ public class CameraZoom
 		
 		// the screen center is at 0, 0
 		float ndcZ = (renderParams.renderDefinition.getDepthRange() == EDhApiDepthRange.ZERO_TO_POS_ONE) ? centerDepth : (centerDepth * 2.0f) - 1.0f;
-		Vector4f cameraOffset = DhMat4f.createJomlMatrix(renderParams.dhInverseMvmProjectionMatrix).transform(new Vector4f(0.0f, 0.0f, ndcZ, 1.0f));
+		DhApiMat4f inverseMvmProjectionMatrix = renderParams.dhInverseMvmProjectionMatrix;
+		float cameraOffsetX = (inverseMvmProjectionMatrix.m02 * ndcZ) + inverseMvmProjectionMatrix.m03;
+		float cameraOffsetZ = (inverseMvmProjectionMatrix.m22 * ndcZ) + inverseMvmProjectionMatrix.m23;
+		float cameraOffsetW = (inverseMvmProjectionMatrix.m32 * ndcZ) + inverseMvmProjectionMatrix.m33;
 		
-		this.crosshairTargetX = renderParams.exactCameraPosition.x + (cameraOffset.x / cameraOffset.w);
-		this.crosshairTargetZ = renderParams.exactCameraPosition.z + (cameraOffset.z / cameraOffset.w);
+		this.crosshairTargetBlockPosX = renderParams.exactCameraPosition.x + (cameraOffsetX / cameraOffsetW);
+		this.crosshairTargetBlockPosZ = renderParams.exactCameraPosition.z + (cameraOffsetZ / cameraOffsetW);
 		this.hasCrosshairTarget = true;
 	}
 	

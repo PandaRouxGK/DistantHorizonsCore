@@ -217,6 +217,8 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		}
 	}
 	
+	public int getWaitingRenderLoadCount() { return this.waitingRenderLoadCount; }
+
 	//endregion property getters
 	
 	
@@ -861,20 +863,20 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				return aFillsWorld ? -1 : 1;
 			}
 			
-			int aCenterX = DhSectionPos.getCenterBlockPosX(a.pos);
-			int aCenterZ = DhSectionPos.getCenterBlockPosZ(a.pos);
-			int bCenterX = DhSectionPos.getCenterBlockPosX(b.pos);
-			int bCenterZ = DhSectionPos.getCenterBlockPosZ(b.pos);
-			long aParentPos = DhSectionPos.getParentPos(a.pos);
-			long bParentPos = DhSectionPos.getParentPos(b.pos);
+			int aCenterBlockPosX = DhSectionPos.getCenterBlockPosX(a.pos);
+			int aCenterBlockPosZ = DhSectionPos.getCenterBlockPosZ(a.pos);
+			int bCenterBlockPosX = DhSectionPos.getCenterBlockPosX(b.pos);
+			int bCenterBlockPosZ = DhSectionPos.getCenterBlockPosZ(b.pos);
+			long aParentSectionPos = DhSectionPos.getParentPos(a.pos);
+			long bParentSectionPos = DhSectionPos.getParentPos(b.pos);
 			
 			if (zoomedIn)
 			{
 				// zoom cone LODs first
-				double aRadius = DhSectionPos.getBlockWidth(a.pos) * (Math.sqrt(2.0) / 2.0);
-				double bRadius = DhSectionPos.getBlockWidth(b.pos) * (Math.sqrt(2.0) / 2.0);
-				boolean aInZoom = zoom.coneIntersectsCircle(playerPos.x, playerPos.z, aCenterX, aCenterZ, aRadius);
-				boolean bInZoom = zoom.coneIntersectsCircle(playerPos.x, playerPos.z, bCenterX, bCenterZ, bRadius);
+				double aBlockRadius = DhSectionPos.getBlockWidth(a.pos) * (Math.sqrt(2.0) / 2.0);
+				double bBlockRadius = DhSectionPos.getBlockWidth(b.pos) * (Math.sqrt(2.0) / 2.0);
+				boolean aInZoom = zoom.coneIntersectsCircle(playerPos.x, playerPos.z, aCenterBlockPosX, aCenterBlockPosZ, aBlockRadius);
+				boolean bInZoom = zoom.coneIntersectsCircle(playerPos.x, playerPos.z, bCenterBlockPosX, bCenterBlockPosZ, bBlockRadius);
 				if (aInZoom != bInZoom)
 				{
 					return aInZoom ? -1 : 1;
@@ -883,18 +885,18 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				if (aInZoom && zoom.hasCrosshairTarget)
 				{
 					// nearest the crosshair target first
-					int aTargetDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentPos, (int) zoom.crosshairTargetX, (int) zoom.crosshairTargetZ);
-					int bTargetDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentPos, (int) zoom.crosshairTargetX, (int) zoom.crosshairTargetZ);
-					if (aTargetDistance != bTargetDistance)
+					int aTargetBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentSectionPos, (int) zoom.crosshairTargetBlockPosX, (int) zoom.crosshairTargetBlockPosZ);
+					int bTargetBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentSectionPos, (int) zoom.crosshairTargetBlockPosX, (int) zoom.crosshairTargetBlockPosZ);
+					if (aTargetBlockDistance != bTargetBlockDistance)
 					{
-						return Integer.compare(aTargetDistance, bTargetDistance);
+						return Integer.compare(aTargetBlockDistance, bTargetBlockDistance);
 					}
 				}
 				else if (aInZoom)
 				{
 					// nearest the screen center first
-					double aAngle = zoom.getAngleFromLookDirection(playerPos.x, playerPos.z, aCenterX, aCenterZ, aRadius);
-					double bAngle = zoom.getAngleFromLookDirection(playerPos.x, playerPos.z, bCenterX, bCenterZ, bRadius);
+					double aAngle = zoom.getAngleFromLookDirection(playerPos.x, playerPos.z, aCenterBlockPosX, aCenterBlockPosZ, aBlockRadius);
+					double bAngle = zoom.getAngleFromLookDirection(playerPos.x, playerPos.z, bCenterBlockPosX, bCenterBlockPosZ, bBlockRadius);
 					if (aAngle != bAngle)
 					{
 						return Double.compare(aAngle, bAngle);
@@ -903,16 +905,16 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			}
 			
 			// closer parents first so siblings load together
-			int aParentDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentPos, playerPos);
-			int bParentDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentPos, playerPos);
-			if (aParentDistance != bParentDistance)
+			int aParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentSectionPos, playerPos);
+			int bParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentSectionPos, playerPos);
+			if (aParentBlockDistance != bParentBlockDistance)
 			{
-				return Integer.compare(aParentDistance, bParentDistance);
+				return Integer.compare(aParentBlockDistance, bParentBlockDistance);
 			}
 			
-			double aDist = playerPos.dist(aCenterX, aCenterZ);
-			double bDist = playerPos.dist(bCenterX, bCenterZ);
-			return Double.compare(aDist, bDist); // smaller numbers first
+			double aBlockDistance = playerPos.dist(aCenterBlockPosX, aCenterBlockPosZ);
+			double bBlockDistance = playerPos.dist(bCenterBlockPosX, bCenterBlockPosZ);
+			return Double.compare(aBlockDistance, bBlockDistance); // smaller numbers first
 		});
 		
 		// only hand out what the threads can start before the next tick
