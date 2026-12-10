@@ -56,7 +56,7 @@ import java.util.HashMap;
  * This is where all the magic happens. <br>
  * This is where LODs are draw to the world.
  */
-public class LodRenderer
+public class LodRenderer implements IDebugRenderable
 {
 	public static final DhLogger LOGGER = new DhLoggerBuilder()
 			.fileLevelConfig(Config.Common.Logging.logRendererEventToFile)
@@ -68,7 +68,11 @@ public class LodRenderer
 			.build();
 	
 	private static final IMinecraftClientWrapper MC = SingletonInjector.INSTANCE.get(IMinecraftClientWrapper.class);
-	private static final IIrisAccessor IRIS_ACCESSOR = ModAccessorInjector.INSTANCE.get(IIrisAccessor.class);
+	/** Delayed accessing is necessary since this class can be loaded (via {@link DebugWireframeHandler}) before the mod accessors are bound. */
+	private static class DelayedAccessors
+	{
+		private static final IIrisAccessor IRIS = ModAccessorInjector.INSTANCE.get(IIrisAccessor.class);
+	}
 	
 	public static final LodRenderer INSTANCE = new LodRenderer();
 	
@@ -308,8 +312,8 @@ public class LodRenderer
 				}
 				
 				// far plane clip fading
-				if (IRIS_ACCESSOR == null
-					|| !IRIS_ACCESSOR.isShaderPackInUse())
+				if (DelayedAccessors.IRIS == null
+					|| !DelayedAccessors.IRIS.isShaderPackInUse())
 				{
 					// far fading would probably break shaders
 					// but is necessary for Anti-aliasing to apply to the sky/surrounding pixels properly
@@ -323,8 +327,8 @@ public class LodRenderer
 					&&
 					(
 						// AA should be handled by the shader
-						IRIS_ACCESSOR == null
-						|| !IRIS_ACCESSOR.isShaderPackInUse()
+						DelayedAccessors.IRIS == null
+						|| !DelayedAccessors.IRIS.isShaderPackInUse()
 					)
 				)
 				{
@@ -344,22 +348,6 @@ public class LodRenderer
 					
 					// Note: this can be very slow if a lot of boxes are being rendered
 					DebugWireframeHandler.INSTANCE.render(renderParams, debugWireframeRenderer);
-				}
-				
-				
-				if (Config.Client.Advanced.Debugging.PositionFinder.positionFinderEnable.get())
-				{
-					// can be used to find specific positions when debugging
-					debugWireframeRenderer.renderBox(new DebugWireframeHandler.Box(
-						DhSectionPos.encode(
-							Config.Client.Advanced.Debugging.PositionFinder.positionFinderDetailLevel.get().byteValue(),
-							Config.Client.Advanced.Debugging.PositionFinder.positionFinderXPos.get(),
-							Config.Client.Advanced.Debugging.PositionFinder.positionFinderZPos.get()),
-						Config.Client.Advanced.Debugging.PositionFinder.positionFinderMinBlockY.get(),
-						Config.Client.Advanced.Debugging.PositionFinder.positionFinderMaxBlockY.get(),
-						Config.Client.Advanced.Debugging.PositionFinder.positionFinderMarginPercent.get(),
-						Color.GREEN
-					));
 				}
 				
 				
@@ -547,6 +535,34 @@ public class LodRenderer
 			ApiEventInjector.INSTANCE.fireAllEvents(DhApiBeforeGenericRenderCleanupEvent.class, renderEventParam);
 			
 			//endregion
+		}
+	}
+	
+	//endregion
+	
+	
+	
+	//===========//
+	// debugging //
+	//===========//
+	//region
+	
+	@Override
+	public void debugRender(IDhApiDebugWireframeRenderer renderer)
+	{
+		if (Config.Client.Advanced.Debugging.PositionFinder.positionFinderEnable.get())
+		{
+			// can be used to find specific positions when debugging
+			renderer.renderBox(new DebugWireframeHandler.Box(
+				DhSectionPos.encode(
+					Config.Client.Advanced.Debugging.PositionFinder.positionFinderDetailLevel.get().byteValue(),
+					Config.Client.Advanced.Debugging.PositionFinder.positionFinderXPos.get(),
+					Config.Client.Advanced.Debugging.PositionFinder.positionFinderZPos.get()),
+				Config.Client.Advanced.Debugging.PositionFinder.positionFinderMinBlockY.get(),
+				Config.Client.Advanced.Debugging.PositionFinder.positionFinderMaxBlockY.get(),
+				Config.Client.Advanced.Debugging.PositionFinder.positionFinderMarginPercent.get(),
+				Color.GREEN
+			));
 		}
 	}
 	
