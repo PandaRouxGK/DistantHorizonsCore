@@ -1147,6 +1147,7 @@ public class Config
 						+ "F6 - enable/disable LOD rendering \n"
 						+ "F7 - enable/disable LOD only rendering \n"
 						+ "F8 - cycle through the different debug rendering modes \n"
+						+ "F3+U - also capture the LOD culling frustum (Shift+F3+U to release) \n"
 						+ "")
 					.build();
 				
