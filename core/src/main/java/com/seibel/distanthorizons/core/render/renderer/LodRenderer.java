@@ -37,6 +37,7 @@ import com.seibel.distanthorizons.core.logging.DhLoggerBuilder;
 import com.seibel.distanthorizons.core.pos.DhSectionPos;
 import com.seibel.distanthorizons.core.render.DhApiRenderProxy;
 import com.seibel.distanthorizons.core.render.DhBlockTextureAtlasUploadHandler;
+import com.seibel.distanthorizons.core.render.DhModelQuadTableUploadHandler;
 import com.seibel.distanthorizons.core.render.RenderBufferHandler;
 import com.seibel.distanthorizons.core.render.RenderParam;
 import com.seibel.distanthorizons.core.util.LodUtil;
@@ -79,6 +80,7 @@ public class LodRenderer implements IDebugRenderable
 	private static final DhApiBeforeGenericObjectRenderEvent.EventParam GENERIC_OBJ_RENDER_EVENT_PARAM = new DhApiBeforeGenericObjectRenderEvent.EventParam();
 	
 	private static final HashMap<AbstractDhApiRenderDefinition, DhBlockTextureAtlasUploadHandler> TEXTURE_UPLOAD_HANDLER_BY_RENDER_DEF = new HashMap<>(); 
+	private static final HashMap<AbstractDhApiRenderDefinition, DhModelQuadTableUploadHandler> MODEL_TABLE_UPLOAD_HANDLER_BY_RENDER_DEF = new HashMap<>();
 	
 	
 	private boolean vanillaSettingsOverridden = false;
@@ -246,6 +248,20 @@ public class LodRenderer implements IDebugRenderable
 				
 				profiler.popPush("block texture upload");
 				textureUploadHandler.uploadPendingTiles();
+				
+				IDhApiModelTable modelTableWrapper = renderDefinition.getModelTableWrapper();
+				if (modelTableWrapper != null)
+				{
+					DhModelQuadTableUploadHandler modelTableUploadHandler = MODEL_TABLE_UPLOAD_HANDLER_BY_RENDER_DEF.get(renderDefinition);
+					if (modelTableUploadHandler == null)
+					{
+						modelTableUploadHandler = new DhModelQuadTableUploadHandler(modelTableWrapper);
+						MODEL_TABLE_UPLOAD_HANDLER_BY_RENDER_DEF.put(renderDefinition, modelTableUploadHandler);
+					}
+
+					profiler.popPush("model quad table upload");
+					modelTableUploadHandler.uploadPendingEntries();
+				}
 				
 				
 				

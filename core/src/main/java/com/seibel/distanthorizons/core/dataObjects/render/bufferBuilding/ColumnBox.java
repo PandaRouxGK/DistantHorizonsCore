@@ -60,7 +60,7 @@ public class ColumnBox
 		short blockWidth, short yHeight,
 		short minX, short minY, short minZ,
 		// the raw datapoint color is used for culling purposes and is handled separately to prevent culling issues when the color is modified
-		int color, int rawDataPointColor, byte irisBlockMaterialId, byte skyLight, byte blockLight,
+		int color, int rawDataPointColor, byte irisBlockMaterialId, int blockId, byte skyLight, byte blockLight,
 		long topData, long bottomData, 
 		ColumnRenderView[] adjData, boolean[] isAdjDataSameDetailLevel,
 		@Nullable BlockRenderSet topSet, @Nullable BlockRenderSet bottomSet,
@@ -131,7 +131,7 @@ public class ColumnBox
 					minX, maxY, minZ, 
 					blockWidth, 
 					ColorUtil.applyShade(topColor, builder.getShade(EDhDirection.UP)), tryGetTextureId(faceTileIdsByDirectionOrdinal, EDhDirection.UP),
-					irisBlockMaterialId, 
+					irisBlockMaterialId, blockId, 
 					skyLightTop, blockLight, topDrops);
 			}
 		}
@@ -152,7 +152,7 @@ public class ColumnBox
 					minX, minY, minZ, 
 					blockWidth, 
 					ColorUtil.applyShade(bottomColor, builder.getShade(EDhDirection.DOWN)), tryGetTextureId(faceTileIdsByDirectionOrdinal, EDhDirection.DOWN), 
-					irisBlockMaterialId, 
+					irisBlockMaterialId, blockId, 
 					skyLightBottom, blockLight);
 			}
 		}
@@ -179,7 +179,7 @@ public class ColumnBox
 						minX, minY, minZ, 
 						blockWidth, yHeight, 
 						northColor, tryGetTextureId(faceTileIdsByDirectionOrdinal, EDhDirection.NORTH),
-						irisBlockMaterialId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
+						irisBlockMaterialId, blockId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
 				}
 			}
 			else
@@ -190,7 +190,7 @@ public class ColumnBox
 					adjColumnSets,
 					adjSameDetailLevel, caveCullingMaxY, EDhDirection.NORTH, 
 					minX, minY, minZ, blockWidth, yHeight,
-					northColor, rawDataPointColor, irisBlockMaterialId, blockLight, topDrops, waterloggedModelSet);
+					northColor, rawDataPointColor, irisBlockMaterialId, blockId, blockLight, topDrops, waterloggedModelSet);
 			}
 		}
 		
@@ -208,7 +208,7 @@ public class ColumnBox
 						minX, minY, maxZ, 
 						blockWidth, yHeight, 
 						southColor, tryGetTextureId(faceTileIdsByDirectionOrdinal, EDhDirection.SOUTH),
-						irisBlockMaterialId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
+						irisBlockMaterialId, blockId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
 				}
 			}
 			else
@@ -219,7 +219,7 @@ public class ColumnBox
 					adjColumnSets,
 					adjSameDetailLevel, caveCullingMaxY, EDhDirection.SOUTH,
 					minX, minY, maxZ, blockWidth, yHeight,
-					southColor, rawDataPointColor, irisBlockMaterialId, blockLight, topDrops, waterloggedModelSet);
+					southColor, rawDataPointColor, irisBlockMaterialId, blockId, blockLight, topDrops, waterloggedModelSet);
 			}
 		}
 		
@@ -237,7 +237,7 @@ public class ColumnBox
 						minX, minY, minZ, 
 						blockWidth, yHeight, 
 						westColor, tryGetTextureId(faceTileIdsByDirectionOrdinal, EDhDirection.WEST),
-						irisBlockMaterialId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
+						irisBlockMaterialId, blockId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
 				}
 			}
 			else
@@ -248,7 +248,7 @@ public class ColumnBox
 					adjColumnSets,
 					adjSameDetailLevel, caveCullingMaxY, EDhDirection.WEST, 
 					minX, minY, minZ, blockWidth, yHeight,
-					westColor, rawDataPointColor, irisBlockMaterialId, blockLight, topDrops, waterloggedModelSet);
+					westColor, rawDataPointColor, irisBlockMaterialId, blockId, blockLight, topDrops, waterloggedModelSet);
 			}
 		}
 		
@@ -266,7 +266,7 @@ public class ColumnBox
 						maxX, minY, minZ, 
 						blockWidth, yHeight, 
 						eastColor, tryGetTextureId(faceTileIdsByDirectionOrdinal, EDhDirection.EAST),
-						irisBlockMaterialId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
+						irisBlockMaterialId, blockId, LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
 				}
 			}
 			else
@@ -277,7 +277,7 @@ public class ColumnBox
 					adjColumnSets,
 					adjSameDetailLevel, caveCullingMaxY, EDhDirection.EAST, 
 					maxX, minY, minZ, blockWidth, yHeight,
-					eastColor, rawDataPointColor, irisBlockMaterialId, blockLight, topDrops, waterloggedModelSet);
+					eastColor, rawDataPointColor, irisBlockMaterialId, blockId, blockLight, topDrops, waterloggedModelSet);
 			}
 		}
 	}
@@ -436,7 +436,7 @@ public class ColumnBox
 		AdjacentColumnSets adjColumnSets,
 		boolean adjacentIsSameDetailLevel, int caveCullingMaxY, EDhDirection direction,
 		short x, short yMin, short z, short horizontalBlockWidth, short ySize,
-		int color, int dataPointColor, byte irisBlockMaterialId, byte blockLight, short topDrops, @Nullable BlockRenderSet waterloggedModelSet)
+		int color, int dataPointColor, byte irisBlockMaterialId, int blockId, byte blockLight, short topDrops, @Nullable BlockRenderSet waterloggedModelSet)
 	{
 		// pooled array
 		LongArrayList segments = phantomArrayCheckout.getLongArray(0, 0);
@@ -458,7 +458,7 @@ public class ColumnBox
 				x, yMin, z, 
 				horizontalBlockWidth, ySize, 
 				color, tryGetTextureId(faceTileIdsByDirectionOrdinal, direction),
-				irisBlockMaterialId, 
+				irisBlockMaterialId, blockId, 
 				LodUtil.MAX_MC_LIGHT, blockLight, topDrops, waterloggedModelSet, false);
 			return;
 		}
@@ -592,7 +592,7 @@ public class ColumnBox
 					builder, direction,
 					x, z, horizontalBlockWidth,
 					grassSideColor, grassSideTileId,
-					irisBlockMaterialId, blockLight,
+					irisBlockMaterialId, blockId, blockLight,
 					YSegmentUtil.getSkyLight(segment), YSegmentUtil.isCovered(segment),
 					inputTransparent,
 					yMax, yMax - 1,
@@ -604,7 +604,7 @@ public class ColumnBox
 						builder, direction,
 						x, z, horizontalBlockWidth,
 						grassOverlayColor, grassOverlayTileId,
-						irisBlockMaterialId, blockLight,
+						irisBlockMaterialId, blockId, blockLight,
 						YSegmentUtil.getSkyLight(segment), YSegmentUtil.isCovered(segment),
 						inputTransparent,
 						yMax, yMax - 1,
@@ -618,7 +618,7 @@ public class ColumnBox
 				builder, direction,
 				x, z, horizontalBlockWidth,
 				color, tryGetTextureId(faceTileIdsByDirectionOrdinal, direction),
-				irisBlockMaterialId, blockLight,
+				irisBlockMaterialId, blockId, blockLight,
 				YSegmentUtil.getSkyLight(segment), YSegmentUtil.isCovered(segment),
 				inputTransparent, 
 				quadTopY, YSegmentUtil.getStartY(segment),
@@ -631,10 +631,10 @@ public class ColumnBox
 		LodQuadBuilder builder, EDhDirection direction,
 		short x, short z, short horizontalWidth,
 		int color, short faceTextureId, 
-		byte irisBlockMaterialId, 
+		byte irisBlockMaterialId, int blockId, 
 		byte blockLight, byte lastSkyLight, boolean covered,
 		boolean inputTransparent, 
-		int quadTopY, int quadBottomY, short topDrops, @Nullable BlockRenderSet waterloggedModelSet, boolean cutOut
+		int quadTopY, int quadBottomY, short topDrops, @Nullable BlockRenderSet waterloggedModelSet, boolean usesModelUv
 		)
 	{
 		// invalid positions will have a negative skylight
@@ -664,7 +664,7 @@ public class ColumnBox
 			x, (short) quadBottomY, z, 
 			horizontalWidth, height, 
 			color, faceTextureId,
-			irisBlockMaterialId, lastSkyLight, blockLight, topDrops, waterloggedModelSet, cutOut);
+			irisBlockMaterialId, blockId, lastSkyLight, blockLight, topDrops, waterloggedModelSet, usesModelUv);
 	}
 	
 	//endregion

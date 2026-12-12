@@ -31,6 +31,7 @@ import com.seibel.distanthorizons.core.api.internal.ClientApi;
 import com.seibel.distanthorizons.core.api.internal.SharedApi;
 import com.seibel.distanthorizons.core.dataObjects.render.textures.BlockRenderRegistry;
 import com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector;
+import com.seibel.distanthorizons.core.jar.JarUtils;
 import com.seibel.distanthorizons.core.level.IDhClientLevel;
 import com.seibel.distanthorizons.core.level.IDhLevel;
 import com.seibel.distanthorizons.core.util.RenderUtil;
@@ -324,6 +325,19 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 	@Override
 	public float getNearClipPlaneDistanceInBlocks(float partialTicks) { return RenderUtil.getNearClipPlaneInBlocks(); }
 	
+	private static final String TERRAIN_DECODE_SHADER_PATH = "assets/distanthorizons/shaders/include/terrain_decode.glsl";
+	/** read once since the file never changes */
+	private static String terrainDecodeShaderSource = null;
+	@Override
+	public String getTerrainDecodeShaderSource()
+	{
+		if (terrainDecodeShaderSource == null)
+		{
+			terrainDecodeShaderSource = JarUtils.convertInputStreamToString(JarUtils.accessFile(TERRAIN_DECODE_SHADER_PATH));
+		}
+		return terrainDecodeShaderSource;
+	}
+
 	//endregion
 	
 	

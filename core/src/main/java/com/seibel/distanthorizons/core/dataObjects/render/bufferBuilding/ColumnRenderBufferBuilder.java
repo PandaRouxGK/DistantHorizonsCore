@@ -119,8 +119,8 @@ public class ColumnRenderBufferBuilder
 		
 		
 		
-		// only formats with an offset can lower vertices
-		boolean lowerFluidSurfaces = (quadBuilder.getVertexFormat() == EDhApiTerrainVertexFormat.POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET);
+		// the base format can't lower vertices
+		boolean lowerFluidSurfaces = (quadBuilder.getVertexFormat() != EDhApiTerrainVertexFormat.POS_META_COLOR_MATERIAL_NORMAL_TEXTURE);
 		boolean drawModels = BlockRenderRegistry.modelsDrawnAtDetailLevel(renderSource.getDataDetailLevel(), renderDefinition);
 		
 		//===================//
@@ -149,6 +149,7 @@ public class ColumnRenderBufferBuilder
 			IBlockStateWrapper water = WRAPPER_FACTORY.getWaterBlockStateWrapper(clientLevelWrapper);
 			short waterSetId = BlockRenderRegistry.INSTANCE.getOrRegisterBlockStateSetId(water, clientLevelWrapper);
 			BlockRenderSet waterSet = BlockRenderRegistry.INSTANCE.getRenderSet(waterSetId);
+			int waterBlockId = renderDefinition.getBlockId(water);
 			
 			
 			byte thisDetailLevel = renderSource.getDataDetailLevel();
@@ -355,6 +356,7 @@ public class ColumnRenderBufferBuilder
 						}
 						
 						BlockRenderSet renderSet = getDataPointRenderSet(setsByPaletteIndex, renderSource, relX, relZ, i);
+						int blockId = renderSource.getPaletteBlockId(renderSource.getDataPointPaletteIndex(relX, relZ, i));
 						
 						BlockRenderSet modelSet = null;
 						if (modelsInThisColumn && renderSet != null && renderSet.modelQuads.length != 0)
@@ -407,7 +409,7 @@ public class ColumnRenderBufferBuilder
 							adjColumnViews, isSameDetailLevel, faceTileIdsByDirectionOrdinal, faceColors, adjustedFaceColors,
 							hiddenModelSides, modelSideLights,
 							thisDetailLevel, relX, relZ, sectionMinBlockX, sectionMinBlockZ,
-							quadBuilder, topDrops, modelSet, renderSource.usesTextures(),
+							quadBuilder, topDrops, modelSet, blockId, waterBlockId, renderSource.usesTextures(),
 							topSet, bottomSet, adjColumnSets, modelBlockLookup);
 					}
 				}// for z
@@ -423,7 +425,7 @@ public class ColumnRenderBufferBuilder
 			int @Nullable [] faceColors, int[] adjustedFaceColors,
 			boolean[] hiddenModelSides, byte[] modelSideLights,
 			byte detailLevel, int renderSourceOffsetPosX, int renderSourceOffsetPosZ, int sectionMinBlockX, int sectionMinBlockZ,
-			LodQuadBuilder quadBuilder, short topDrops, @Nullable BlockRenderSet modelSet, boolean useTextures,
+			LodQuadBuilder quadBuilder, short topDrops, @Nullable BlockRenderSet modelSet, int blockId, int waterBlockId, boolean useTextures,
 			@Nullable BlockRenderSet topSet, @Nullable BlockRenderSet bottomSet,
 			AdjacentColumnSets adjColumnSets, @Nullable RenderDataBlockLookup modelBlockLookup)
 	{
@@ -562,7 +564,7 @@ public class ColumnRenderBufferBuilder
 				modelSet, useTextures, debugging == EDhApiDebugRendering.OFF,
 				blockMinX, blockMinY, blockMinZ, blockMaxY,
 				sectionMinBlockX + blockMinX, sectionMinBlockZ + blockMinZ,
-				modelColor, blockMaterialId,
+				modelColor, blockMaterialId, blockId,
 				RenderDataPointUtil.getLightSky(renderData),
 				fullBright ? LodUtil.MAX_MC_LIGHT : RenderDataPointUtil.getLightBlock(renderData),
 				topRenderData, bottomRenderData, topSet, bottomSet,
@@ -580,7 +582,8 @@ public class ColumnRenderBufferBuilder
 			blockWidth, blockMaxY,
 			blockMinX, blockMinY, blockMinZ,
 			color, RenderDataPointUtil.getColor(renderData), // the raw datapoint colors is used for culling purposes and is handled separately to prevent culling issues when the color is modified
-			blockMaterialId,
+			// a waterlogged model's box is water
+			blockMaterialId, (modelSet != null) ? waterBlockId : blockId,
 			RenderDataPointUtil.getLightSky(renderData),
 			fullBright ? LodUtil.MAX_MC_LIGHT : RenderDataPointUtil.getLightBlock(renderData),
 			topRenderData, bottomRenderData, adjColumnViews, isSameDetailLevel,

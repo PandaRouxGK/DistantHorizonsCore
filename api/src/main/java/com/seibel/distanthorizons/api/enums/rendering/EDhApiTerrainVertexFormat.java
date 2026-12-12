@@ -21,12 +21,13 @@ package com.seibel.distanthorizons.api.enums.rendering;
 
 /**
  * POS_META_COLOR_MATERIAL_NORMAL_TEXTURE,			<br>
- * POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET,	<br><br>
+ * POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET,	<br>
+ * POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META,	<br><br>
  *
- * The layout of each vertex in DH's terrain buffers.
+ * The layout of DH's terrain buffers.
  *
  * @since API 7.3.0
- * @version 2026-11-07
+ * @version 2026-12-09
  */
 public enum EDhApiTerrainVertexFormat
 {
@@ -57,11 +58,30 @@ public enum EDhApiTerrainVertexFormat
 	 * ushort normal
 	 * </code>
 	 * The offsets are in 256ths of a block and are added to the position (lowered fluid surfaces). <br>
-	 * Model and cut-out vertices set flag bit 0 and use u, v, other box faces leave the flags, u, v, and normal as 0. <br>
+	 * Model quads and box faces with model uvs set flag bit 0 and use u, v, other box faces leave the flags, u, v, and normal as 0. <br>
 	 * Flat models less than 1/16 from a side also set flag bit 1, they're pulled toward the camera. <br>
 	 * Flagged vertices read x, y, z as signed shorts since model corners can be below 0.
 	 */
-	POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET(24);
+	POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET(24),
+	
+	/**
+	 * 32 bytes per quad, read from a texel buffer by vertex index. <br>
+	 * <code>
+	 * ushort x, y, z <br>
+	 * ushort texture tile id <br>
+	 * ushort width, height (model quads: uint model table index) <br>
+	 * ubyte r, g, b, a of the top corners (model quads: the whole quad) <br>
+	 * ubyte r, g, b, a of the bottom corners (model quads: plant offset x, y, z, 10 bits each) <br>
+	 * ubyte how far each corner is lowered, in 256ths of a block (model quads: the water surface at the block's corners) <br>
+	 * 24 bit block id, ubyte material id <br>
+	 * ubyte sky + block light, ubyte direction (bits 0-2) + flags, ushort padding
+	 * </code>
+	 * Flags: bit 3 model quad, bit 4 model uvs, bit 5 flat near side. <br>
+	 * Counted as 8 bytes per vertex since each quad draws 4.
+	 * 
+	 * @since API 7.4.0
+	 */
+	POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META(8);
 	
 	
 	

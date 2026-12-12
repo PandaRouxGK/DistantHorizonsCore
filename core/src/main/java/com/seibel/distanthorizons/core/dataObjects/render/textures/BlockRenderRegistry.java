@@ -432,12 +432,12 @@ public class BlockRenderRegistry
 			&& TEXTURE_AND_MODEL_PROVIDER.getModel(blockState).length != 0;
 	}
 	
-	/** Models are only drawn at block detail and need the offset format */
+	/** Models are only drawn at block detail and can't use the base vertex format */
 	public static boolean modelsDrawnAtDetailLevel(byte dataDetailLevel, AbstractDhApiRenderDefinition renderDefinition)
 	{
 		return Config.Client.Advanced.Graphics.Model.enableBlockModels.get()
 			&& dataDetailLevel == LodUtil.BLOCK_DETAIL_LEVEL
-			&& renderDefinition.getTerrainVertexFormat() == EDhApiTerrainVertexFormat.POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET;
+			&& renderDefinition.getTerrainVertexFormat() != EDhApiTerrainVertexFormat.POS_META_COLOR_MATERIAL_NORMAL_TEXTURE;
 	}
 	
 	//endregion
@@ -642,6 +642,8 @@ public class BlockRenderRegistry
 		this.tilePixelsById.clear();
 		this.tilePixelsById.add(flatTile);
 		this.firstTileIdPendingUpload = 0;
+		
+		DhModelQuadTable.INSTANCE.clear();
 		
 		IBlockStateTextureAndModelProvider textureAndModelProvider = SingletonInjector.INSTANCE.get(IBlockStateTextureAndModelProvider.class);
 		if (textureAndModelProvider != null)

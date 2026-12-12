@@ -613,6 +613,8 @@
 
   "distanthorizons.config.client.advanced.debugging.f3Screen.showPlayerPos":
     "Show Player Pos",
+  "distanthorizons.config.client.advanced.debugging.f3Screen.showRendererInfo":
+    "Show Renderer Info",
   "distanthorizons.config.client.advanced.debugging.f3Screen.playerPosSectionDetailLevel":
     "Player Section Pos Detail Level",
   "distanthorizons.config.client.advanced.debugging.f3Screen.showThreadPools":

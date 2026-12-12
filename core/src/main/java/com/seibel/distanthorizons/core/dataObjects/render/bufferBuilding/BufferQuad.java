@@ -56,6 +56,8 @@ public final class BufferQuad
 	public short textureTileId;
 	/** used by the Iris shader mod to determine how each LOD should be rendered */
 	public byte irisBlockMaterialId;
+	/** the render definition's block ID */
+	public int blockId;
 	
 	public byte skyLight;
 	public byte blockLight;
@@ -64,8 +66,8 @@ public final class BufferQuad
 	public boolean hasError = false;
 	/** How far each top corner is lowered, see {@link FluidSurfaceUtil} */
 	public short topDrops;
-	/** Clear pixels are cut out */
-	public boolean cutOut;
+	/** Box face with model uvs */
+	public boolean usesModelUv;
 	/** null for box faces */
 	@Nullable
 	public DhBlockModelQuad modelQuad;
@@ -91,7 +93,7 @@ public final class BufferQuad
 	public BufferQuad() {}
 	
 	public void set(short x, short y, short z, short widthEastWest, short widthNorthSouthOrHeight,
-		int color, short textureTileId, byte irisBlockMaterialId, byte skylight, byte blockLight,
+		int color, short textureTileId, byte irisBlockMaterialId, int blockId, byte skylight, byte blockLight,
 		EDhDirection direction)
 	{
 		if (widthEastWest == 0 || widthNorthSouthOrHeight == 0)
@@ -113,11 +115,12 @@ public final class BufferQuad
 		this.color = color;
 		this.textureTileId = textureTileId;
 		this.irisBlockMaterialId = irisBlockMaterialId;
+		this.blockId = blockId;
 		this.skyLight = skylight;
 		this.blockLight = blockLight;
 		this.direction = direction;
 		this.topDrops = 0;
-		this.cutOut = false;
+		this.usesModelUv = false;
 		this.modelQuad = null;
 		this.modelOffsetX256 = 0;
 		this.modelOffsetY256 = 0;
@@ -175,8 +178,8 @@ public final class BufferQuad
 			|| this.modelQuad != null
 			|| quad.modelQuad != null
 			// vertex uvs can't repeat across a merged quad
-			|| this.cutOut
-			|| quad.cutOut)
+			|| this.usesModelUv
+			|| quad.usesModelUv)
 		{
 			return false;
 		}
@@ -337,6 +340,7 @@ public final class BufferQuad
 		if (this.color != quad.color ||
 				this.textureTileId != quad.textureTileId ||
 				this.irisBlockMaterialId != quad.irisBlockMaterialId ||
+				this.blockId != quad.blockId ||
 				this.skyLight != quad.skyLight ||
 				this.blockLight != quad.blockLight)
 		{

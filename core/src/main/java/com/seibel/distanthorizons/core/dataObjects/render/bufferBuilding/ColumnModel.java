@@ -186,7 +186,7 @@ public class ColumnModel
 		BlockRenderSet modelSet, boolean useTextures, boolean useQuadColors,
 		short blockMinX, short blockMinY, short blockMinZ, short height,
 		int worldBlockX, int worldBlockZ,
-		int color, byte irisBlockMaterialId, byte skyLight, byte blockLight,
+		int color, byte irisBlockMaterialId, int blockId, byte skyLight, byte blockLight,
 		long topData, long bottomData, @Nullable BlockRenderSet topSet, @Nullable BlockRenderSet bottomSet,
 		ColumnRenderView[] adjColumnViews, AdjacentColumnSets adjColumnSets, RenderDataBlockLookup blockLookup, boolean[] hiddenSides, byte[] sideLights)
 	{
@@ -251,7 +251,7 @@ public class ColumnModel
 				// quads inside the block are lit by its brightest side
 				byte quadSkyLight = (modelQuad.cullDirection != null) ? sideLights[modelQuad.cullDirection.faceIndex] : brightestLight;
 				
-				quadBuilder.addModelQuad(modelQuad, blockMinX, blockY, blockMinZ, offsetX256, offsetY256, offsetZ256, quadColor, tileId, irisBlockMaterialId, quadSkyLight, blockLight, blockSet.isFlatNearSide);
+				quadBuilder.addModelQuad(modelQuad, blockMinX, blockY, blockMinZ, offsetX256, offsetY256, offsetZ256, quadColor, tileId, irisBlockMaterialId, blockId, quadSkyLight, blockLight, blockSet.isFlatNearSide);
 			}
 		}
 	}

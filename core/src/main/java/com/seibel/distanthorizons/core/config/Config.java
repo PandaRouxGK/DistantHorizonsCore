@@ -1349,6 +1349,10 @@ public class Config
 						.set(true)
 						.comment("Shows the player's LOD position.")
 						.build();
+					public static ConfigEntry<Boolean> showRendererInfo = new ConfigEntry.Builder<Boolean>()
+						.set(true)
+						.comment("Shows general information about the renderer.")
+						.build();
 					public static ConfigEntry<Integer> playerPosSectionDetailLevel = new ConfigEntry.Builder<Integer>()
 						.setMinDefaultMax(6, 6, 16)
 						.comment("" +
