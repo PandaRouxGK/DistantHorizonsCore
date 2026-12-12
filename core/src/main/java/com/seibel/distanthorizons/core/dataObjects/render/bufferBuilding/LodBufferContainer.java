@@ -169,7 +169,7 @@ public class LodBufferContainer implements IDhApiTerrainBufferContainer, AutoClo
 			int bufferByteCount = vertexBuffer.limit() - vertexBuffer.position();
 			this.byteCount += bufferByteCount;
 			// 4 vertices per quad
-			this.quadCount += bufferByteCount / this.vertexFormat.bytesPerVertex / 4;
+			this.quadCount += (bufferByteCount / this.vertexFormat.bytesPerVertex) / 4;
 			this.bufferCount++;
 		}
 	}

@@ -21,6 +21,7 @@ package com.seibel.distanthorizons.core.render;
 
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.config.*;
+import com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainVertexFormat;
 import com.seibel.distanthorizons.api.interfaces.render.IDhApiBlazeTextureWrapper;
 import com.seibel.distanthorizons.api.interfaces.render.IDhApiRenderProxy;
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
@@ -329,8 +330,14 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 	/** read once since the file never changes */
 	private static String terrainDecodeShaderSource = null;
 	@Override
-	public String getTerrainDecodeShaderSource()
+	public String getTerrainDecodeShaderSource(EDhApiTerrainVertexFormat vertexFormat)
 	{
+		// per-vertex formats don't need decoding
+		if (vertexFormat != EDhApiTerrainVertexFormat.POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
+		{
+			return null;
+		}
+
 		if (terrainDecodeShaderSource == null)
 		{
 			terrainDecodeShaderSource = JarUtils.convertInputStreamToString(JarUtils.accessFile(TERRAIN_DECODE_SHADER_PATH));

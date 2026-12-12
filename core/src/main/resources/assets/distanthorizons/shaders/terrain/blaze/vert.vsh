@@ -2,7 +2,8 @@
 // needed for "layout(location = 0)" required as as of MC 26.3
 #extension GL_ARB_separate_shader_objects : require
 
-#ifdef DH_SHADERC
+// shaderc needs #include and gl_VertexIndex
+#ifdef DH_COMPILED_WITH_SHADERC
 #include <distanthorizons:terrain_decode.glsl>
 #else
 #moj_import <distanthorizons:terrain_decode.glsl>
@@ -68,7 +69,7 @@ vec2 TAAJitter(vec2 coord, float w)
  */
 void main()
 {
-    #ifdef DH_SHADERC
+    #ifdef DH_COMPILED_WITH_SHADERC
     DhVertex vertex = dh_decodeVertex(gl_VertexIndex);
     #else
     DhVertex vertex = dh_decodeVertex(gl_VertexID);

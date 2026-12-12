@@ -72,7 +72,7 @@ public class LodQuadBuilder implements AutoCloseable
 	private static final byte BOX_FACE_UV_FLAG              =      0b0;
 	/** the shader pulls these toward the camera */
 	private static final byte FLAT_NEAR_SIDE_FLAG           =     0b10;
-	/** quad record flags above the 3 direction bits */
+	/** quad record flags, bits 0-2 are the direction */
 	private static final int RECORD_MODEL_FLAG              =   0b1000;
 	private static final int RECORD_MODEL_UV_FLAG           =  0b10000;
 	private static final int RECORD_FLAT_NEAR_SIDE_FLAG     = 0b100000;

@@ -292,12 +292,13 @@ public interface IDhApiRenderProxy
 	float getNearClipPlaneDistanceInBlocks(float partialTicks);
 	
 	/**
-	 * GLSL that turns {@link EDhApiTerrainVertexFormat#POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META}
-	 * quad records back into the values a vertex would hold.
-	 * 
+	 * Returns GLSL that turns the given format's buffer data
+	 * back into the values a vertex would hold. <br>
+	 * Returns null if the format doesn't need decoding.
+	 *
 	 * @since API 7.4.0
 	 */
-	String getTerrainDecodeShaderSource();
+	String getTerrainDecodeShaderSource(EDhApiTerrainVertexFormat vertexFormat);
 
 	//endregion
 	
