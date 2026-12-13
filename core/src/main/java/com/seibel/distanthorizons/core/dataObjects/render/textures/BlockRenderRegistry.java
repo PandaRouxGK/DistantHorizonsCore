@@ -509,7 +509,7 @@ public class BlockRenderRegistry
 	 * relative to the texture's average color.
 	 * 128 = 1.0, 255 = 2.0, ratios above 2.0 are clamped.
 	 *
-	 * @return null if the texture is a single uniform color with no clear pixels, IE flat shading is identical
+	 * @return null if the texture is a single uniform color and alpha with no clear pixels, IE flat shading is identical
 	 */
 	private static byte[] convertColorsToDifferenceRatios(BlockFaceTexture faceTexture, int averageColor)
 	{
@@ -527,6 +527,7 @@ public class BlockRenderRegistry
 		
 		byte[] uploadPixels = new byte[TILE_BYTE_COUNT];
 		boolean anyPixelDiffersFromAverage = false;
+		byte firstAlpha = (byte) ColorUtil.getAlpha(argbPixels[0]);
 		for (int v = 0; v < TextureUtil.TEXTURE_WIDTH_AND_HEIGHT; v++)
 		{
 			for (int u = 0; u < TextureUtil.TEXTURE_WIDTH_AND_HEIGHT; u++)
@@ -569,12 +570,13 @@ public class BlockRenderRegistry
 					// 128 is gray (half-way between 0 and 256)
 					byte averageGray = (byte) 128;
 					
-					// we only care about the texture if it differs from the average block color 
+					// we only care about the texture if it differs from the average block color or alpha value
 					// (represented by gray in the uploaded texture)
 					anyPixelDiffersFromAverage |=
 						red != averageGray
 						|| green != averageGray
-						|| blue != averageGray;
+						|| blue != averageGray
+						|| alpha != firstAlpha;
 				}
 				else
 				{
