@@ -68,7 +68,7 @@ public enum EDhApiTerrainVertexFormat
 	POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET(24),
 	
 	/**
-	 * 32 bytes per quad, read from a texel buffer by vertex index.
+	 * 32 bytes per quad, stored in a 1024 texel wide 2D texture and read by vertex index.
 	 * This is counted as 8 bytes per vertex since each quad draws 4 vertices. <br><br>
 	 *
 	 * This format contains two different record types: terrain quads and model quads.
