@@ -85,8 +85,10 @@ public class LodQuadBuilder implements AutoCloseable
 	private static final int RECORD_PLANT_OFFSET_Z_SHIFT = 20;
 	/** drops are stored in 256ths of a block */
 	private static final int CORNER_UNITS_PER_DROP = DhBlockModelQuad.CORNER_UNITS_PER_BLOCK / FluidSurfaceUtil.DROP_UNITS_PER_BLOCK;
-	/** the 65,536 texels of 16 bytes every GPU supports */
-	private static final int MAX_RECORD_BUFFER_BYTE_SIZE = 65_536 * 16;
+	/** the quads the index buffer covers, 32 bytes each */
+	private static final int MAX_RECORD_BUFFER_BYTE_SIZE = 32_768 * 32;
+	/** in texels, the same as DH_QUAD_RECORD_TEXTURE_WIDTH in terrain_decode.glsl */
+	public static final int RECORD_TEXTURE_WIDTH = 1024;
 	
 	public static final int[][][] DIRECTION_VERTEX_IBO_QUAD = new int[][][]
 	//region
