@@ -72,7 +72,7 @@ public class LodQuadBuilder implements AutoCloseable
 	private static final byte BOX_FACE_UV_FLAG              =      0b0;
 	/** the shader pulls these toward the camera */
 	private static final byte FLAT_NEAR_SIDE_FLAG           =     0b10;
-	/** quad record flags, bits 0-2 are the direction */
+	/** quad record flags (bits 3-5), bits 0-2 contain direction data */
 	private static final int RECORD_MODEL_FLAG              =   0b1000;
 	private static final int RECORD_MODEL_UV_FLAG           =  0b10000;
 	private static final int RECORD_FLAT_NEAR_SIDE_FLAG     = 0b100000;
@@ -465,7 +465,7 @@ public class LodQuadBuilder implements AutoCloseable
 		ArrayList<ByteBuffer> byteBufferList = new ArrayList<>(3);
 		
 		int byteBufferSize = getMaxBufferByteSize();
-		if (this.vertexFormat == EDhApiTerrainVertexFormat.POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
+		if (this.vertexFormat == EDhApiTerrainVertexFormat.INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
 		{
 			byteBufferSize = MAX_RECORD_BUFFER_BYTE_SIZE;
 		}
@@ -523,7 +523,7 @@ public class LodQuadBuilder implements AutoCloseable
 	{
 		if (quad.modelQuad != null)
 		{
-			if (this.vertexFormat == EDhApiTerrainVertexFormat.POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
+			if (this.vertexFormat == EDhApiTerrainVertexFormat.INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
 			{
 				this.putModelRecord(bb, quad);
 			}
@@ -618,7 +618,7 @@ public class LodQuadBuilder implements AutoCloseable
 				}
 			}
 			
-			if (this.vertexFormat == EDhApiTerrainVertexFormat.POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
+			if (this.vertexFormat == EDhApiTerrainVertexFormat.INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
 			{
 				if (quadBase[i][1] == 0)
 				{
@@ -672,7 +672,7 @@ public class LodQuadBuilder implements AutoCloseable
 					uvFlag, u, v, (short) 0);
 		}
 
-		if (this.vertexFormat == EDhApiTerrainVertexFormat.POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
+		if (this.vertexFormat == EDhApiTerrainVertexFormat.INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META)
 		{
 			this.putBoxRecord(bb, quad, topColor, bottomColor, cornerDrops);
 		}

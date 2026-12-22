@@ -1,4 +1,4 @@
-// Decodes POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META quad records, see EDhApiTerrainVertexFormat.
+// Decodes INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META quad records, see EDhApiTerrainVertexFormat.
 // Define DH_RGBA8_TEXEL_BUFFERS when the records and model quad table are RGBA8 texel buffers.
 
 #ifdef DH_RGBA8_TEXEL_BUFFERS

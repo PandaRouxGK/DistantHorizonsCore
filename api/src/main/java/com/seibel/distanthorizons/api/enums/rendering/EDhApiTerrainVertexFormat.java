@@ -25,7 +25,7 @@ import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiModelTab
 /**
  * POS_META_COLOR_MATERIAL_NORMAL_TEXTURE,			<br>
  * POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET,	<br>
- * POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META,	<br><br>
+ * INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META,	<br><br>
  *
  * The layout of DH's terrain buffers.
  *
@@ -113,7 +113,7 @@ public enum EDhApiTerrainVertexFormat
 	 *
 	 * @since API 7.4.0
 	 */
-	POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META(8);
+	INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META(8);
 	
 	
 	
