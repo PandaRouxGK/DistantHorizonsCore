@@ -364,6 +364,13 @@ public class ClientApi
 	
 	private void renderLodLayer(boolean renderingDeferredLayer)
 	{
+		// DH draws nothing in an Immersive Portals portal view
+		if (DelayedAccessors.IMMERSIVE_PORTALS != null
+			&& DelayedAccessors.IMMERSIVE_PORTALS.isRenderingPortal())
+		{
+			return;
+		}
+		
 		IProfilerWrapper profiler = MC_CLIENT.getProfiler();
 		try (IProfilerWrapper.IProfileBlock dhRender_profile = profiler.push("DH-RenderLevel"))
 		{
