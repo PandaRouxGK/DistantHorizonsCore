@@ -94,6 +94,30 @@ public class ClientLevelModule implements Closeable, IDataSourceUpdateListenerFu
 			return;
 		}
 		
+		DhBlockPos2D quadTreeTickBlockPos;
+		if (Config.Client.Advanced.Graphics.Quality.useCameraPositionForQualityDropOff.get())
+		{
+			// use camera position allow free cam mods work better
+			DhVec3d cameraDoublePos = MC_RENDER.getCameraExactPosition();
+			quadTreeTickBlockPos = new DhBlockPos2D((int)cameraDoublePos.x, (int)cameraDoublePos.z);
+		}
+		else
+		{
+			// player position allows multi-cam mods work better
+			quadTreeTickBlockPos = new DhBlockPos2D(MC_CLIENT.getPlayerBlockPos());
+		}
+		
+		this.clientTick(quadTreeTickBlockPos);
+	}
+	
+	/** Ticks the quad tree around a given block position (used for Immersive Portals destination views). */
+	public void clientTick(DhBlockPos2D quadTreeTickBlockPos)
+	{
+		if (!MC_CLIENT.playerExists())
+		{
+			return;
+		}
+		
 		ClientRenderState clientRenderState = this.ClientRenderStateRef.get();
 		if (clientRenderState == null)
 		{
@@ -110,20 +134,6 @@ public class ClientLevelModule implements Closeable, IDataSourceUpdateListenerFu
 			// create the new renderer
 			clientRenderState = new ClientRenderState(this.clientLevel, this.clientLevel.getFullDataProvider());
 			this.ClientRenderStateRef.set(clientRenderState);
-		}
-		
-		
-		DhBlockPos2D quadTreeTickBlockPos;
-		if (Config.Client.Advanced.Graphics.Quality.useCameraPositionForQualityDropOff.get())
-		{
-			// use camera position allow free cam mods work better
-			DhVec3d cameraDoublePos = MC_RENDER.getCameraExactPosition();
-			quadTreeTickBlockPos = new DhBlockPos2D((int)cameraDoublePos.x, (int)cameraDoublePos.z);
-		}
-		else
-		{
-			// player position allows multi-cam mods to work better
-			quadTreeTickBlockPos = new DhBlockPos2D(MC_CLIENT.getPlayerBlockPos());
 		}
 		
 		clientRenderState.quadtree.tryTick(quadTreeTickBlockPos);

@@ -31,7 +31,10 @@ import com.seibel.distanthorizons.core.file.structure.ClientOnlySaveStructure;
 import com.seibel.distanthorizons.core.logging.DhLoggerBuilder;
 import com.seibel.distanthorizons.core.logging.f3.F3Screen;
 import com.seibel.distanthorizons.core.network.messages.MessageRegistry;
+import com.seibel.distanthorizons.core.level.IDhClientLevel;
+import com.seibel.distanthorizons.core.level.IDhLevel;
 import com.seibel.distanthorizons.core.pos.DhChunkPos;
+import com.seibel.distanthorizons.core.pos.blockPos.DhBlockPos2D;
 import com.seibel.distanthorizons.core.render.CameraZoom;
 import com.seibel.distanthorizons.core.render.DhApiRenderProxy;
 import com.seibel.distanthorizons.core.render.RenderParam;
@@ -340,6 +343,36 @@ public class ClientApi
 	//region lod rendering
 	
 	/** Should be called before {@link ClientApi#renderDeferredLodsForShaders} */
+	private static final java.util.Map<String, Long> portalViewLevelTickMs = new ConcurrentHashMap<>();
+	
+	/**
+	 * Ticks the destination level's LOD quad tree around the portal view camera.
+	 * Normal client ticks skip levels the player is not in, so portal views would
+	 * otherwise render an empty LOD tree for the destination dimension.
+	 */
+	public void tickPortalViewLevel(IClientLevelWrapper levelWrapper, double cameraX, double cameraZ)
+	{
+		if (levelWrapper == null)
+		{
+			return;
+		}
+		IDhLevel dhLevel = levelWrapper.getDhLevel();
+		if (!(dhLevel instanceof IDhClientLevel))
+		{
+			return;
+		}
+		IDhClientLevel clientLevel = (IDhClientLevel) dhLevel;
+		String id = levelWrapper.getDhIdentifier();
+		long now = System.currentTimeMillis();
+		Long last = portalViewLevelTickMs.get(id);
+		if (last != null && now - last < 250L)
+		{
+			return;
+		}
+		portalViewLevelTickMs.put(id, now);
+		clientLevel.clientTickAt(new DhBlockPos2D((int) Math.floor(cameraX), (int) Math.floor(cameraZ)));
+	}
+	
 	public void renderLods() 
 	{
 		if (this.useDhRenderInjectionPoints)

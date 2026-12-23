@@ -20,6 +20,7 @@
 package com.seibel.distanthorizons.core.level;
 
 import com.seibel.distanthorizons.core.logging.f3.F3Screen;
+import com.seibel.distanthorizons.core.pos.blockPos.DhBlockPos2D;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.IClientLevelWrapper;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,6 +31,9 @@ import org.jetbrains.annotations.Nullable;
 public interface IDhClientLevel extends IDhLevel
 {
 	void clientTick();
+	
+	/** Ticks the client renderer around a specific block position, used for portal view destination levels. */
+	void clientTickAt(DhBlockPos2D blockPos);
 	
 	@Nullable
 	IClientLevelWrapper getClientLevelWrapper();

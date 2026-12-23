@@ -254,6 +254,12 @@ public class DhClientLevel extends AbstractDhLevel implements IDhClientLevel
 	}
 	
 	@Override
+	public void clientTickAt(DhBlockPos2D blockPos)
+	{
+		this.clientside.clientTick(blockPos);
+	}
+	
+	@Override
 	public boolean shouldDoWorldGen()
 	{
 		ClientNetworkState networkState = this.networkState;
