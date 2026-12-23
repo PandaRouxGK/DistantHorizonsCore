@@ -25,7 +25,11 @@ import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiDebugWir
 import com.seibel.distanthorizons.core.config.Config;
 import com.seibel.distanthorizons.core.config.listeners.IConfigListener;
 import com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2;
+import com.seibel.distanthorizons.core.api.internal.SharedApi;
+import com.seibel.distanthorizons.core.dependencyInjection.ModAccessorInjector;
 import com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector;
+import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.ICubismAccessor;
+import com.seibel.distanthorizons.core.wrapperInterfaces.world.ILevelWrapper;
 import com.seibel.distanthorizons.core.enums.EDhDirection;
 import com.seibel.distanthorizons.core.file.fullDatafile.V2.FullDataSourceProviderV2;
 import com.seibel.distanthorizons.core.file.fullDatafile.V2.FullDataUpdatePropagatorV2;
@@ -73,6 +77,12 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 	private static final DhLogger LOGGER = new DhLoggerBuilder().build();
 	
 	private static final DebugWireframeHandler DEBUG_RENDERER = SingletonInjector.INSTANCE.get(DebugWireframeHandler.class);
+	private static final ICubismAccessor CUBISM_ACCESSOR = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+	
+	/** Mirrored camera position in each neighbor face, used to give neighbor faces fine LODs near seams. */
+	private final DhBlockPos2D[] seamFaceCameras = new DhBlockPos2D[6];
+	private int seamCameraFace = -1;
+	private ILevelWrapper seamLevelWrapper = null;
 	
 	
 	
@@ -262,10 +272,44 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			}
 		}
 	}
+	private void updateSeamFaceCameras(DhBlockPos2D playerPos)
+	{
+		Arrays.fill(this.seamFaceCameras, null);
+		this.seamCameraFace = -1;
+		this.seamLevelWrapper = null;
+		if (CUBISM_ACCESSOR == null || this.level == null)
+		{
+			return;
+		}
+		ILevelWrapper levelWrapper = this.level.getLevelWrapper();
+		if (levelWrapper == null || !CUBISM_ACCESSOR.isCubeLevel(levelWrapper))
+		{
+			return;
+		}
+		int cameraFace = SharedApi.getCubeFaceAtBlock(levelWrapper, playerPos.x, playerPos.z);
+		if (cameraFace < 0)
+		{
+			return;
+		}
+		int surfaceY = SharedApi.getCubeSurfaceY(levelWrapper);
+		int cameraBlockY = (surfaceY == Integer.MIN_VALUE ? 64 : surfaceY) + 2;
+		this.seamCameraFace = cameraFace;
+		this.seamLevelWrapper = levelWrapper;
+		for (int face = 0; face < 6; face++)
+		{
+			if (face != cameraFace)
+			{
+				this.seamFaceCameras[face] = SharedApi.getFoldedSeamCameraBlock(levelWrapper, cameraFace, face, playerPos.x, cameraBlockY, playerPos.z);
+			}
+		}
+	}
 	private void updateAllRenderSections(DhBlockPos2D playerPos)
 	{
 		// this data will be updated as we walk through the tree
 		this.tickNodeHolder.clear();
+		
+		// Cubism seams: give neighbor faces the LOD detail around the mirrored camera near shared edges
+		this.updateSeamFaceCameras(playerPos);
 		
 		
 		//===================//
@@ -609,6 +653,9 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		byte expectedDetailLevel = this.calcExpectedDetailLevel(playerPos, quadNode.sectionPos);
 		expectedDetailLevel = (byte) Math.min(expectedDetailLevel, this.minRootRenderDetailLevel);
 		expectedDetailLevel += DhSectionPos.SECTION_MINIMUM_DETAIL_LEVEL;
+		// seam camera detail can make a child coarser than its parent near a face boundary; never go below the node by more than one level
+		byte nodeDetailLevel = (byte) DhSectionPos.getDetailLevel(quadNode.sectionPos);
+		expectedDetailLevel = (byte) Math.min(expectedDetailLevel, nodeDetailLevel + 1);
 		
 		// roots with too low detail are never drawn
 		boolean rootDetailTooLow = (quadNode == rootNode)
@@ -1306,6 +1353,16 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 	private byte calcExpectedDetailLevel(DhBlockPos2D playerPos, long targetSectionPos, int targetBlockPosX, int targetBlockPosZ, double targetBlockRadius)
 	{
 		double blockDistance = playerPos.dist(targetBlockPosX, targetBlockPosZ);
+		byte seamDetailLevel = Byte.MAX_VALUE;
+		if (this.seamCameraFace >= 0 && this.seamLevelWrapper != null)
+		{
+			int targetFace = SharedApi.getCubeFaceAtBlock(this.seamLevelWrapper, targetBlockPosX, targetBlockPosZ);
+			if (targetFace >= 0 && targetFace != this.seamCameraFace && this.seamFaceCameras[targetFace] != null)
+			{
+				// use the better (smaller) of player distance and mirrored seam camera distance, so parent/child detail stays monotonic
+				seamDetailLevel = this.calcDetailLevelFromDistance(this.seamFaceCameras[targetFace].dist(targetBlockPosX, targetBlockPosZ));
+			}
+		}
 		
 		// Don't allow zooming for LODs that will be missing child nodes.
 		// Doing so will cause holes/missing LODs.
@@ -1320,11 +1377,11 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				blockDistance /= CameraZoom.INSTANCE.magnification;
 				
 				EDhApiMaxHorizontalResolution maxHorizontalResolution = Config.Client.Advanced.Graphics.Quality.maxHorizontalResolution.get();
-				return this.calcDetailLevelFromDistance(blockDistance, maxHorizontalResolution.detailLevel);
+				return (byte) Math.min(seamDetailLevel, this.calcDetailLevelFromDistance(blockDistance, maxHorizontalResolution.detailLevel));
 			}
 		}
 		
-		return this.calcDetailLevelFromDistance(blockDistance);
+		return (byte) Math.min(seamDetailLevel, this.calcDetailLevelFromDistance(blockDistance));
 	}
 	
 	private void updateDetailLevelVariables()

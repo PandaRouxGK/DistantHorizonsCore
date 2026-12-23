@@ -118,6 +118,42 @@ public class SharedApi
 		return cubism == null || cubism.isBlockInFaceWedge(levelWrapper, face, blockX, blockY, blockZ);
 	}
 	
+	/**
+	 * Mirrors the camera position across a Cubism seam into a neighbor face, in that face's storage coordinates.
+	 * Used to give the neighbor face fine LODs near a shared edge. Returns null when not available.
+	 */
+	@Nullable
+	public static DhBlockPos2D getFoldedSeamCameraBlock(ILevelWrapper levelWrapper, int cameraFace, int targetFace, int playerBlockX, int playerBlockY, int playerBlockZ)
+	{
+		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+		if (cubism == null || levelWrapper == null || cameraFace < 0 || targetFace < 0
+			|| cameraFace == targetFace || !cubism.sharesSeam(levelWrapper, cameraFace, targetFace))
+		{
+			return null;
+		}
+		int[] r = cubism.getSeamMotion(levelWrapper, targetFace, cameraFace);
+		if (r == null || r.length < 12)
+		{
+			return null;
+		}
+		int[] t = new int[3];
+		for (int i = 0; i < 3; i++)
+		{
+			int rowSum = r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2];
+			t[i] = r[9 + i] - (rowSum < 0 ? 1 : 0);
+		}
+		double[] cam = {playerBlockX + 0.5, playerBlockY + 0.5, playerBlockZ + 0.5};
+		double[] out = new double[3];
+		for (int j = 0; j < 3; j++)
+		{
+			for (int i = 0; i < 3; i++)
+			{
+				out[j] += r[i * 3 + j] * (cam[i] - t[i]);
+			}
+		}
+		return new DhBlockPos2D((int) Math.floor(out[0]), (int) Math.floor(out[2]));
+	}
+	
 	
 	@Nullable
 	private static AbstractDhWorld currentWorld;

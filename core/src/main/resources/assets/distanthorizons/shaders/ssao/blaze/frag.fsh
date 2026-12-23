@@ -39,7 +39,7 @@ const float TAU = PI * 2.0;
 
 vec3 unproject(vec4 pos) { return pos.xyz / pos.w; }
 
-float InterleavedGradientNoise(const in vec2 pixel) 
+float InterleavedGradientNoise(vec2 pixel) 
 {
     float x = dot(pixel, MAGIC.xy);
     return fract(MAGIC.z * fract(x));
@@ -69,18 +69,25 @@ vec3 calcViewPosition(float fragmentDepth, mat4 invProj)
 }
 
 
-float GetSpiralOcclusion(const in vec2 uv, const in vec3 viewPos, const in vec3 viewNormal) 
+float GetSpiralOcclusion(vec2 uv, vec3 viewPos, vec3 viewNormal) 
 {
     float dither = InterleavedGradientNoise(gl_FragCoord.xy);
     float rotatePhase = dither * TAU;
     float rStep = uRadius / uSampleCount;
 
-    vec2 offset;
-
     float ao = 0.0;
     int sampleCount = 0;
     float radius = rStep;
-    for (int i = 0; i < clamp(uSampleCount, 1, SAMPLE_MAX); i++) 
+    int sampleLimit = uSampleCount;
+    if (sampleLimit < 1)
+    {
+        sampleLimit = 1;
+    }
+    if (sampleLimit > SAMPLE_MAX)
+    {
+        sampleLimit = SAMPLE_MAX;
+    }
+    for (int i = 0; i < sampleLimit; i++) 
     {
         vec2 offset = vec2(
             sin(rotatePhase),
@@ -123,7 +130,7 @@ float GetSpiralOcclusion(const in vec2 uv, const in vec3 viewPos, const in vec3 
         float sampleNoLm = max(dot(viewNormal, sampleNormal) - uBias, 0.0);
         float aoF = 1.0 - saturate(sampleDist / uRadius);
         ao += sampleNoLm * aoF;
-        sampleCount++;
+        sampleCount = sampleCount + 1;
     }
 
     ao /= max(sampleCount, 1);
