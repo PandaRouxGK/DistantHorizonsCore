@@ -25,6 +25,7 @@ import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadow
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiVertexBufferWrapper;
 import com.seibel.distanthorizons.core.api.internal.ClientApi;
+import com.seibel.distanthorizons.core.api.internal.SharedApi;
 import com.seibel.distanthorizons.core.api.internal.rendering.DhRenderState;
 import com.seibel.distanthorizons.core.config.Config;
 import com.seibel.distanthorizons.core.dataObjects.render.bufferBuilding.LodBufferContainer;
@@ -63,6 +64,9 @@ public class RenderBufferHandler implements AutoCloseable
 
 	private static final IIrisAccessor IRIS_ACCESSOR = ModAccessorInjector.INSTANCE.get(IIrisAccessor.class);
 	private static final IImmersivePortalsAccessor IMMERSIVE_PORTALS = ModAccessorInjector.INSTANCE.get(IImmersivePortalsAccessor.class);
+	
+	/** Last Cubism face render that was logged, to avoid log spam. */
+	private static volatile String lastCubeRenderLogKey = null;
 	
 	// static values for re-use to reduce GC pressure
 	private static final float[] JOML_TRANSPOSE_ARRAY = new float[16];
@@ -250,6 +254,19 @@ public class RenderBufferHandler implements AutoCloseable
 			//this.culledVertexCount = 0;
 		}
 		
+		// Cubism: the player only sees the face they stand on. Hide sections from other faces,
+		// from the space region, and Sable sub-level plots.
+		boolean cubeLevel = SharedApi.isCubeLevel(renderParams.clientLevelWrapper);
+		int cubeCameraFace = -1;
+		if (cubeLevel && renderParams.clientLevelWrapper != null)
+		{
+			cubeCameraFace = SharedApi.getCubeFaceAtBlock(
+				renderParams.clientLevelWrapper,
+				(int) Math.floor(renderParams.exactCameraPosition.x),
+				(int) Math.floor(renderParams.exactCameraPosition.z));
+		}
+		int cubeSkippedSections = 0;
+		
 		// setup iterator with culling frustum
 		this.lodQuadTree.populateListWithEnabledRenderSections(this.tempProcessNodeList);
 		for (LodRenderSection renderSection : this.tempProcessNodeList)
@@ -259,14 +276,45 @@ public class RenderBufferHandler implements AutoCloseable
 				continue;
 			}
 			
+			int blockMinX = DhSectionPos.getMinCornerBlockX(renderSection.pos);
+			int blockMinZ = DhSectionPos.getMinCornerBlockZ(renderSection.pos);
+			int blockWidth = DhSectionPos.getBlockWidth(renderSection.pos);
+			int blockCenterX = blockMinX + blockWidth / 2;
+			int blockCenterZ = blockMinZ + blockWidth / 2;
+			
+			boolean skipSection = false;
+			if (cubeLevel)
+			{
+				int sectionFace = SharedApi.getCubeFaceAtBlock(renderParams.clientLevelWrapper, blockCenterX, blockCenterZ);
+				if (cubeCameraFace < 0 || sectionFace != cubeCameraFace)
+				{
+					skipSection = true;
+				}
+			}
+			if (!skipSection
+				&& SharedApi.isChunkNonTerrain(renderParams.clientLevelWrapper, blockCenterX >> 4, blockCenterZ >> 4))
+			{
+				skipSection = true;
+			}
+			if (skipSection)
+			{
+				cubeSkippedSections++;
+				if (isShadowPass)
+				{
+					this.shadowCulledBufferCount++;
+				}
+				else
+				{
+					this.culledBufferCount++;
+				}
+				continue;
+			}
+			
 			
 			try
 			{
 				if (enableFrustumCulling)
 				{
-					int blockMinX = DhSectionPos.getMinCornerBlockX(renderSection.pos);
-					int blockMinZ = DhSectionPos.getMinCornerBlockZ(renderSection.pos);
-					int blockWidth = DhSectionPos.getBlockWidth(renderSection.pos);
 					byte detailLevel = DhSectionPos.getDetailLevel(renderSection.pos);
 					if (!frustum.intersects(blockMinX, blockMinZ, blockWidth, detailLevel))
 					{
@@ -332,6 +380,16 @@ public class RenderBufferHandler implements AutoCloseable
 		{
 			this.visibleBufferCount = this.loadedNearToFarBuffers.size();
 			//this.visibleVertexCount = countAllVerticies(this.loadedNearToFarBuffers);
+		}
+		
+		if (cubeLevel && !isShadowPass && cubeCameraFace >= 0)
+		{
+			String logKey = renderParams.clientLevelWrapper.getDhIdentifier() + "#" + cubeCameraFace;
+			if (!logKey.equals(lastCubeRenderLogKey))
+			{
+				lastCubeRenderLogKey = logKey;
+				LOGGER.info("Cubism render: drawing only face [" + cubeCameraFace + "] of level [" + renderParams.clientLevelWrapper.getDhIdentifier() + "], sections drawn [" + this.visibleBufferCount + "], other-face or non-terrain sections hidden [" + cubeSkippedSections + "].");
+			}
 		}
 		
 		//endregion
