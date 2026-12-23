@@ -67,6 +67,8 @@ public class RenderBufferHandler implements AutoCloseable
 	
 	/** Last Cubism face render that was logged, to avoid log spam. */
 	private static volatile String lastCubeRenderLogKey = null;
+	private static volatile int lastCubeRenderVisibleCount = -1;
+	private static volatile long lastCubeRenderLogTimeMs = 0;
 	
 	// static values for re-use to reduce GC pressure
 	private static final float[] JOML_TRANSPOSE_ARRAY = new float[16];
@@ -385,9 +387,14 @@ public class RenderBufferHandler implements AutoCloseable
 		if (cubeLevel && !isShadowPass && cubeCameraFace >= 0)
 		{
 			String logKey = renderParams.clientLevelWrapper.getDhIdentifier() + "#" + cubeCameraFace;
-			if (!logKey.equals(lastCubeRenderLogKey))
+			long nowMs = System.currentTimeMillis();
+			boolean faceChanged = !logKey.equals(lastCubeRenderLogKey);
+			boolean countChanged = this.visibleBufferCount != lastCubeRenderVisibleCount;
+			if (faceChanged || (countChanged && nowMs - lastCubeRenderLogTimeMs > 2000))
 			{
 				lastCubeRenderLogKey = logKey;
+				lastCubeRenderVisibleCount = this.visibleBufferCount;
+				lastCubeRenderLogTimeMs = nowMs;
 				LOGGER.info("Cubism render: drawing only face [" + cubeCameraFace + "] of level [" + renderParams.clientLevelWrapper.getDhIdentifier() + "], sections drawn [" + this.visibleBufferCount + "], other-face or non-terrain sections hidden [" + cubeSkippedSections + "].");
 			}
 		}
