@@ -445,10 +445,16 @@ public class LodRenderer implements IDebugRenderable
 		{
 			DhVec3d oldCamera = renderEventParam.exactCameraPosition;
 			DhApiMat4f oldModelView = renderEventParam.dhModelViewMatrix.copy();
+			DhApiMat4f oldProjection = renderEventParam.dhProjectionMatrix.copy();
 			DhApiMat4f oldMvmProj = renderEventParam.dhMvmProjMatrix.copy();
 			DhApiMat4f oldInverse = renderEventParam.dhInverseMvmProjectionMatrix.copy();
+			float oldNearClipOverride = renderEventParam.dhNearClipDistanceOverride;
 			try
 			{
+				// Folded neighbor terrain can be right next to the camera in the camera face frame (across the seam),
+				// where vanilla terrain is close but DH LODs are clipped. Use the raw projection and a tiny clip distance.
+				renderEventParam.dhProjectionMatrix.set(renderEventParam.mcProjectionMatrix);
+				renderEventParam.dhNearClipDistanceOverride = 0.05f;
 				renderEventParam.exactCameraPosition = seamPass.cameraPosition;
 				renderEventParam.dhModelViewMatrix.set(oldModelView);
 				renderEventParam.dhModelViewMatrix.multiply(seamPass.rotation);
@@ -460,8 +466,10 @@ public class LodRenderer implements IDebugRenderable
 			{
 				renderEventParam.exactCameraPosition = oldCamera;
 				renderEventParam.dhModelViewMatrix.set(oldModelView);
+				renderEventParam.dhProjectionMatrix.set(oldProjection);
 				renderEventParam.dhMvmProjMatrix.set(oldMvmProj);
 				renderEventParam.dhInverseMvmProjectionMatrix.set(oldInverse);
+				renderEventParam.dhNearClipDistanceOverride = oldNearClipOverride;
 			}
 		}
 	}

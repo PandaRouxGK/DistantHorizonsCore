@@ -39,6 +39,15 @@ public interface ICubismAccessor extends IModAccessor
 	 */
 	boolean isNonTerrainChunk(ILevelWrapper levelWrapper, int chunkX, int chunkZ);
 	
+	/** Ground storage Y of the cube faces (Cubism surfaceY). */
+	int getSurfaceY(ILevelWrapper levelWrapper);
+	
+	/**
+	 * True when a storage block lies inside the wedge of the given face, i.e. Cubism's owner face of that
+	 * block is {@code face}. Blocks outside the wedge are aliases of another face.
+	 */
+	boolean isBlockInFaceWedge(ILevelWrapper levelWrapper, int face, int blockX, int blockY, int blockZ);
+	
 	/** True when two different, non-opposite faces meet at an edge. */
 	boolean sharesSeam(ILevelWrapper levelWrapper, int face, int otherFace);
 	

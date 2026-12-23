@@ -106,6 +106,18 @@ public class SharedApi
 		return cubism == null ? -1 : cubism.getFaceAtBlock(levelWrapper, blockX, blockZ);
 	}
 	
+	public static int getCubeSurfaceY(ILevelWrapper levelWrapper)
+	{
+		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+		return cubism == null ? Integer.MIN_VALUE : cubism.getSurfaceY(levelWrapper);
+	}
+	
+	public static boolean isBlockInFaceWedge(ILevelWrapper levelWrapper, int face, int blockX, int blockY, int blockZ)
+	{
+		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+		return cubism == null || cubism.isBlockInFaceWedge(levelWrapper, face, blockX, blockY, blockZ);
+	}
+	
 	
 	@Nullable
 	private static AbstractDhWorld currentWorld;

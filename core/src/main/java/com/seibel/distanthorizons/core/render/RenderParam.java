@@ -28,6 +28,9 @@ import com.seibel.distanthorizons.coreapi.DependencyInjection.OverrideInjector;
  */
 public class RenderParam extends DhApiRenderParam
 {
+	/** When >= 0, overrides the DH near clip distance for this draw (used by Cubism seam passes near the camera). */
+	public float dhNearClipDistanceOverride = -1.0f;
+	
 	private static final IMinecraftClientWrapper MC_CLIENT = SingletonInjector.INSTANCE.get(IMinecraftClientWrapper.class);
 	private static final IMinecraftRenderWrapper MC_RENDER = SingletonInjector.INSTANCE.get(IMinecraftRenderWrapper.class);
 	

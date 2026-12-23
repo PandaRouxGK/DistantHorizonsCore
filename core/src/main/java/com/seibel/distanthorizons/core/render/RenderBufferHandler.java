@@ -295,6 +295,25 @@ public class RenderBufferHandler implements AutoCloseable
 				{
 					skipSection = true;
 				}
+				else
+				{
+					// Cubism: a section wholly outside the camera face wedge is a flat alias of a neighbor face.
+					int surfaceY = SharedApi.getCubeSurfaceY(renderParams.clientLevelWrapper);
+					if (surfaceY != Integer.MIN_VALUE)
+					{
+						int maxX = blockMinX + blockWidth - 1;
+						int maxZ = blockMinZ + blockWidth - 1;
+						boolean anyInside = SharedApi.isBlockInFaceWedge(renderParams.clientLevelWrapper, cubeCameraFace, blockCenterX, surfaceY, blockCenterZ)
+							|| SharedApi.isBlockInFaceWedge(renderParams.clientLevelWrapper, cubeCameraFace, blockMinX, surfaceY, blockMinZ)
+							|| SharedApi.isBlockInFaceWedge(renderParams.clientLevelWrapper, cubeCameraFace, maxX, surfaceY, blockMinZ)
+							|| SharedApi.isBlockInFaceWedge(renderParams.clientLevelWrapper, cubeCameraFace, blockMinX, surfaceY, maxZ)
+							|| SharedApi.isBlockInFaceWedge(renderParams.clientLevelWrapper, cubeCameraFace, maxX, surfaceY, maxZ);
+						if (!anyInside)
+						{
+							skipSection = true;
+						}
+					}
+				}
 			}
 			if (!skipSection
 				&& SharedApi.isChunkNonTerrain(renderParams.clientLevelWrapper, blockCenterX >> 4, blockCenterZ >> 4))
@@ -597,9 +616,10 @@ public class RenderBufferHandler implements AutoCloseable
 				t[i] = r[9 + i] - (rowSum < 0 ? 1 : 0);
 			}
 			
-			// Camera in the neighbor face frame: with the rotation matrix carrying t, camG = R^T * camF.
+			// Camera in the neighbor face frame: camG = R^T * (camF - t), so the rotation matrix stays a pure rotation.
+			// The shader then sees vertexWorldPos = R^T * (q - camF), which keeps the fog distance correct.
 			// Split into whole and fractional parts as Cubism does.
-			int[] relative = {camBlockX, camBlockY, camBlockZ};
+			int[] relative = {camBlockX - t[0], camBlockY - t[1], camBlockZ - t[2]};
 			int[] whole = new int[3];
 			double[] part = new double[3];
 			for (int j = 0; j < 3; j++)
@@ -612,10 +632,11 @@ public class RenderBufferHandler implements AutoCloseable
 			}
 			DhVec3d cameraG = new DhVec3d(whole[0] + part[0], whole[1] + part[1], whole[2] + part[2]);
 			
+			// JOML arguments are columns; no translation here (it is folded into cameraG).
 			Matrix4f rotation = new Matrix4f(
-				r[0], r[3], r[6], t[0],
-				r[1], r[4], r[7], t[1],
-				r[2], r[5], r[8], t[2],
+				r[0], r[3], r[6], 0,
+				r[1], r[4], r[7], 0,
+				r[2], r[5], r[8], 0,
 				0, 0, 0, 1);
 			faceBuffers.sort();
 			passes.add(new SeamRenderPass(face, cameraG, new DhMat4f(rotation), faceBuffers));
