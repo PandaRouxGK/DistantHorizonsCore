@@ -111,11 +111,51 @@ public abstract class AbstractImmersivePortalsAccessor implements IImmersivePort
 				);
 			}
 			
-			return (boolean) isRenderingMethodHandle.invoke();
+			if ((boolean) isRenderingMethodHandle.invoke())
+			{
+				return true;
+			}
 		}
 		catch (Throwable e)
 		{
 			throw new RuntimeException(e);
+		}
+		
+		// The 26.4 portal view renderer keeps its own view flag. It is read reflectively so
+		// the DH build works with both the old and the new Immersive Portals renderer.
+		return isRenderingPortalViews();
+	}
+	
+	private static Method portalViewCheckMethod = null;
+	private static boolean portalViewCheckInitialized = false;
+	
+	private static boolean isRenderingPortalViews()
+	{
+		if (!portalViewCheckInitialized)
+		{
+			portalViewCheckInitialized = true;
+			try
+			{
+				Class<?> portalViewRenderer = Class.forName("qouteall.imm_ptl.core.render.portalview.PortalViewRenderer");
+				portalViewCheckMethod = portalViewRenderer.getMethod("isRenderingViews");
+			}
+			catch (Throwable ignored)
+			{
+				portalViewCheckMethod = null;
+			}
+		}
+		
+		if (portalViewCheckMethod == null)
+		{
+			return false;
+		}
+		try
+		{
+			return (boolean) portalViewCheckMethod.invoke(null);
+		}
+		catch (Throwable ignored)
+		{
+			return false;
 		}
 	}
 	

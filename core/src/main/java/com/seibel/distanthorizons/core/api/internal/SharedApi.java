@@ -44,6 +44,8 @@ import com.seibel.distanthorizons.core.wrapperInterfaces.IWrapperFactory;
 import com.seibel.distanthorizons.core.wrapperInterfaces.chunk.IChunkWrapper;
 import com.seibel.distanthorizons.core.wrapperInterfaces.minecraft.IMinecraftRenderWrapper;
 import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.IChunkyAccessor;
+import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.ICubismAccessor;
+import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.ISableAccessor;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.IClientLevelWrapper;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.ILevelWrapper;
 import com.seibel.distanthorizons.coreapi.DependencyInjection.ApiEventInjector;
@@ -70,6 +72,37 @@ public class SharedApi
 	private static class DelayedAccessors
 	{
 		public static final IChunkyAccessor CHUNKY = ModAccessorInjector.INSTANCE.get(IChunkyAccessor.class);
+	}
+	
+	/** True when the chunk holds no terrain that DH should store as LODs: Cubism space/void, or a Sable plot. */
+	public static boolean isChunkNonTerrain(ILevelWrapper levelWrapper, int chunkX, int chunkZ)
+	{
+		if (levelWrapper == null)
+		{
+			return false;
+		}
+		
+		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+		if (cubism != null && cubism.isNonTerrainChunk(levelWrapper, chunkX, chunkZ))
+		{
+			return true;
+		}
+		
+		ISableAccessor sable = ModAccessorInjector.INSTANCE.get(ISableAccessor.class);
+		return sable != null && sable.isPlotChunk(levelWrapper, chunkX, chunkZ);
+	}
+	
+	public static boolean isCubeLevel(ILevelWrapper levelWrapper)
+	{
+		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+		return cubism != null && cubism.isCubeLevel(levelWrapper);
+	}
+	
+	/** Face index (0 to 5) of the face region that holds the block column, or -1 if not on a face. */
+	public static int getCubeFaceAtBlock(ILevelWrapper levelWrapper, int blockX, int blockZ)
+	{
+		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+		return cubism == null ? -1 : cubism.getFaceAtBlock(levelWrapper, blockX, blockZ);
 	}
 	
 	
@@ -225,6 +258,13 @@ public class SharedApi
 		if (chunkWrapper == null)
 		{
 			// shouldn't happen, but just in case
+			return;
+		}
+		
+		// Cubism space/void chunks and Sable sub-level plots are not terrain
+		DhChunkPos chunkPos = chunkWrapper.getChunkPos();
+		if (isChunkNonTerrain(levelWrapper, chunkPos.getX(), chunkPos.getZ()))
+		{
 			return;
 		}
 		
