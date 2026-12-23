@@ -67,7 +67,7 @@ public class RenderBufferHandler implements AutoCloseable
 	
 	/** Last Cubism face render that was logged, to avoid log spam. */
 	private static volatile String lastCubeRenderLogKey = null;
-	private static volatile int lastCubeRenderVisibleCount = -1;
+	private static volatile long lastCubeRenderVisibleCount = -1;
 	private static volatile long lastCubeRenderLogTimeMs = 0;
 	
 	// static values for re-use to reduce GC pressure
