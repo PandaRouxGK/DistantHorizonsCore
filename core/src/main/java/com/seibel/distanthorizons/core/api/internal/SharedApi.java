@@ -74,7 +74,7 @@ public class SharedApi
 		public static final IChunkyAccessor CHUNKY = ModAccessorInjector.INSTANCE.get(IChunkyAccessor.class);
 	}
 	
-	/** True when the chunk holds no terrain that DH should store as LODs: Cubism space/void, or a Sable plot. */
+	/** True when the chunk holds no terrain that DH should store as LODs: a Sable plot, or Cubism space/void. */
 	public static boolean isChunkNonTerrain(ILevelWrapper levelWrapper, int chunkX, int chunkZ)
 	{
 		if (levelWrapper == null)
@@ -82,14 +82,15 @@ public class SharedApi
 			return false;
 		}
 		
-		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
-		if (cubism != null && cubism.isNonTerrainChunk(levelWrapper, chunkX, chunkZ))
+		// Sable plots are checked first so the dedicated plotyard log always fires.
+		ISableAccessor sable = ModAccessorInjector.INSTANCE.get(ISableAccessor.class);
+		if (sable != null && sable.isPlotChunk(levelWrapper, chunkX, chunkZ))
 		{
 			return true;
 		}
 		
-		ISableAccessor sable = ModAccessorInjector.INSTANCE.get(ISableAccessor.class);
-		return sable != null && sable.isPlotChunk(levelWrapper, chunkX, chunkZ);
+		ICubismAccessor cubism = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
+		return cubism != null && cubism.isNonTerrainChunk(levelWrapper, chunkX, chunkZ);
 	}
 	
 	public static boolean isCubeLevel(ILevelWrapper levelWrapper)

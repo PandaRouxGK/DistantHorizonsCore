@@ -41,6 +41,7 @@ import com.seibel.distanthorizons.core.render.DhModelQuadTableUploadHandler;
 import com.seibel.distanthorizons.core.render.RenderBufferHandler;
 import com.seibel.distanthorizons.core.render.RenderParam;
 import com.seibel.distanthorizons.core.util.LodUtil;
+import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import com.seibel.distanthorizons.core.util.math.DhMat4f;
 import com.seibel.distanthorizons.core.util.math.DhVec3d;
 import com.seibel.distanthorizons.core.util.objects.SortedArraySet;
@@ -50,6 +51,7 @@ import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.IIrisAccess
 import com.seibel.distanthorizons.coreapi.DependencyInjection.ApiEventInjector;
 
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 
@@ -435,6 +437,32 @@ public class LodRenderer implements IDebugRenderable
 		if (lodBufferContainer != null)
 		{
 			terrainRenderer.render(renderEventParam, renderPass, lodBufferContainer);
+		}
+		
+		// Cubism seams: draw each neighbor face folded into the camera face frame
+		ArrayList<RenderBufferHandler.SeamRenderPass> seamPasses = lodBufferHandler.buildSeamRenderPasses(renderEventParam);
+		for (RenderBufferHandler.SeamRenderPass seamPass : seamPasses)
+		{
+			DhVec3d oldCamera = renderEventParam.exactCameraPosition;
+			DhApiMat4f oldModelView = renderEventParam.dhModelViewMatrix.copy();
+			DhApiMat4f oldMvmProj = renderEventParam.dhMvmProjMatrix.copy();
+			DhApiMat4f oldInverse = renderEventParam.dhInverseMvmProjectionMatrix.copy();
+			try
+			{
+				renderEventParam.exactCameraPosition = seamPass.cameraPosition;
+				renderEventParam.dhModelViewMatrix.set(oldModelView);
+				renderEventParam.dhModelViewMatrix.multiply(seamPass.rotation);
+				renderEventParam.dhMvmProjMatrix.set(renderEventParam.dhProjectionMatrix);
+				renderEventParam.dhMvmProjMatrix.multiply(renderEventParam.dhModelViewMatrix);
+				terrainRenderer.render(renderEventParam, renderPass, seamPass.buffers);
+			}
+			finally
+			{
+				renderEventParam.exactCameraPosition = oldCamera;
+				renderEventParam.dhModelViewMatrix.set(oldModelView);
+				renderEventParam.dhMvmProjMatrix.set(oldMvmProj);
+				renderEventParam.dhInverseMvmProjectionMatrix.set(oldInverse);
+			}
 		}
 	}
 	

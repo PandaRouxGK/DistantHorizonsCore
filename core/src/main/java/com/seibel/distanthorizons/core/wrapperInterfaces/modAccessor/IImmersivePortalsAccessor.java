@@ -49,6 +49,9 @@ public interface IImmersivePortalsAccessor extends IModAccessor
 	 */
 	boolean isRenderingPortal();
 	
+	/** True while Immersive Portals renders the destination view of a portal into its offscreen target. */
+	boolean isRenderingPortalViews();
+	
 	
 	
 	/** 

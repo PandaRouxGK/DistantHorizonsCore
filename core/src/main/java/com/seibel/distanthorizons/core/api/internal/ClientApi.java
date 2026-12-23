@@ -364,9 +364,11 @@ public class ClientApi
 	
 	private void renderLodLayer(boolean renderingDeferredLayer)
 	{
-		// DH draws nothing in an Immersive Portals portal view
+		// Source LODs must not draw during actual portal traversal; destination portal views
+		// are rendered with the destination level and camera.
 		if (DelayedAccessors.IMMERSIVE_PORTALS != null
-			&& DelayedAccessors.IMMERSIVE_PORTALS.isRenderingPortal())
+			&& DelayedAccessors.IMMERSIVE_PORTALS.isRenderingPortal()
+			&& !DelayedAccessors.IMMERSIVE_PORTALS.isRenderingPortalViews())
 		{
 			return;
 		}

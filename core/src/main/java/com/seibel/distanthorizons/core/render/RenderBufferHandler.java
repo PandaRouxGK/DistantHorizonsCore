@@ -48,6 +48,8 @@ import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.IImmersiveP
 import com.seibel.distanthorizons.coreapi.ModInfo;
 import com.seibel.distanthorizons.coreapi.interfaces.dependencyInjection.IOverrideInjector;
 import com.seibel.distanthorizons.core.util.math.DhMat4f;
+import com.seibel.distanthorizons.core.util.math.DhVec3d;
+import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.ICubismAccessor;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -64,6 +66,7 @@ public class RenderBufferHandler implements AutoCloseable
 
 	private static final IIrisAccessor IRIS_ACCESSOR = ModAccessorInjector.INSTANCE.get(IIrisAccessor.class);
 	private static final IImmersivePortalsAccessor IMMERSIVE_PORTALS = ModAccessorInjector.INSTANCE.get(IImmersivePortalsAccessor.class);
+	private static final ICubismAccessor CUBISM_ACCESSOR = ModAccessorInjector.INSTANCE.get(ICubismAccessor.class);
 	
 	/** Last Cubism face render that was logged, to avoid log spam. */
 	private static volatile String lastCubeRenderLogKey = null;
@@ -486,6 +489,140 @@ public class RenderBufferHandler implements AutoCloseable
 		}
 		
 		return this.loadedNearToFarBuffers;
+	}
+	
+	/** A neighbor face pass for Cubism seams: face data drawn with the rigid motion into the camera face. */
+	public static class SeamRenderPass
+	{
+		public final int face;
+		public final DhVec3d cameraPosition;
+		public final DhMat4f rotation;
+		public final SortedArraySet<LodBufferContainer> buffers;
+		
+		SeamRenderPass(int face, DhVec3d cameraPosition, DhMat4f rotation, SortedArraySet<LodBufferContainer> buffers)
+		{
+			this.face = face;
+			this.cameraPosition = cameraPosition;
+			this.rotation = rotation;
+			this.buffers = buffers;
+		}
+	}
+	
+	/**
+	 * Builds one pass per neighbor face that shares an edge with the camera face.
+	 * The motion and seam rules come from Cubism, so DH keeps no copy of its math.
+	 */
+	public ArrayList<SeamRenderPass> buildSeamRenderPasses(RenderParam renderParams)
+	{
+		ArrayList<SeamRenderPass> passes = new ArrayList<>();
+		if (CUBISM_ACCESSOR == null || renderParams.clientLevelWrapper == null)
+		{
+			return passes;
+		}
+		if (!CUBISM_ACCESSOR.isCubeLevel(renderParams.clientLevelWrapper))
+		{
+			return passes;
+		}
+		
+		DhVec3d camF = renderParams.exactCameraPosition;
+		int camBlockX = (int) Math.floor(camF.x);
+		int camBlockY = (int) Math.floor(camF.y);
+		int camBlockZ = (int) Math.floor(camF.z);
+		int cameraFace = SharedApi.getCubeFaceAtBlock(renderParams.clientLevelWrapper, camBlockX, camBlockZ);
+		if (cameraFace < 0)
+		{
+			return passes;
+		}
+		
+		double[] fraction = {camF.x - camBlockX, camF.y - camBlockY, camF.z - camBlockZ};
+		
+		for (int face = 0; face < 6; face++)
+		{
+			if (face == cameraFace || !CUBISM_ACCESSOR.sharesSeam(renderParams.clientLevelWrapper, cameraFace, face))
+			{
+				continue;
+			}
+			
+			int[] r = CUBISM_ACCESSOR.getSeamMotion(renderParams.clientLevelWrapper, face, cameraFace);
+			if (r == null || r.length < 12)
+			{
+				continue;
+			}
+			
+			SortedArraySet<LodBufferContainer> faceBuffers = new SortedArraySet<>(this::sortBufferContainersNearToFar);
+			this.tempProcessNodeList.clear();
+			this.lodQuadTree.populateListWithEnabledRenderSections(this.tempProcessNodeList);
+			for (LodRenderSection renderSection : this.tempProcessNodeList)
+			{
+				if (renderSection == null)
+				{
+					continue;
+				}
+				int blockMinX = DhSectionPos.getMinCornerBlockX(renderSection.pos);
+				int blockMinZ = DhSectionPos.getMinCornerBlockZ(renderSection.pos);
+				int blockWidth = DhSectionPos.getBlockWidth(renderSection.pos);
+				int blockCenterX = blockMinX + blockWidth / 2;
+				int blockCenterZ = blockMinZ + blockWidth / 2;
+				
+				int sectionFace = SharedApi.getCubeFaceAtBlock(renderParams.clientLevelWrapper, blockCenterX, blockCenterZ);
+				if (sectionFace != face)
+				{
+					continue;
+				}
+				if (SharedApi.isChunkNonTerrain(renderParams.clientLevelWrapper, blockCenterX >> 4, blockCenterZ >> 4))
+				{
+					continue;
+				}
+				
+				LodBufferContainer bufferContainer = renderSection.renderBufferContainer;
+				if (bufferContainer == null
+					|| !renderSection.getRenderingEnabled()
+					|| !bufferContainer.buffersUploaded
+					|| bufferContainer.isIncompatibleWith(renderParams.renderDefinition))
+				{
+					continue;
+				}
+				faceBuffers.add(bufferContainer);
+			}
+			if (faceBuffers.size() == 0)
+			{
+				continue;
+			}
+			
+			// Block map: on axes where R negates, the source block needs one more block than t (see Cubism computeMotion).
+			int[] t = new int[3];
+			for (int i = 0; i < 3; i++)
+			{
+				int rowSum = r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2];
+				t[i] = r[9 + i] - (rowSum < 0 ? 1 : 0);
+			}
+			
+			// Camera in the neighbor face frame: with the rotation matrix carrying t, camG = R^T * camF.
+			// Split into whole and fractional parts as Cubism does.
+			int[] relative = {camBlockX, camBlockY, camBlockZ};
+			int[] whole = new int[3];
+			double[] part = new double[3];
+			for (int j = 0; j < 3; j++)
+			{
+				for (int i = 0; i < 3; i++)
+				{
+					whole[j] += r[i * 3 + j] * relative[i];
+					part[j] += r[i * 3 + j] * fraction[i];
+				}
+			}
+			DhVec3d cameraG = new DhVec3d(whole[0] + part[0], whole[1] + part[1], whole[2] + part[2]);
+			
+			Matrix4f rotation = new Matrix4f(
+				r[0], r[3], r[6], t[0],
+				r[1], r[4], r[7], t[1],
+				r[2], r[5], r[8], t[2],
+				0, 0, 0, 1);
+			faceBuffers.sort();
+			passes.add(new SeamRenderPass(face, cameraG, new DhMat4f(rotation), faceBuffers));
+		}
+		this.tempProcessNodeList.clear();
+		
+		return passes;
 	}
 	
 	//endregion

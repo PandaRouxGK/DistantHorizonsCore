@@ -39,4 +39,13 @@ public interface ICubismAccessor extends IModAccessor
 	 */
 	boolean isNonTerrainChunk(ILevelWrapper levelWrapper, int chunkX, int chunkZ);
 	
+	/** True when two different, non-opposite faces meet at an edge. */
+	boolean sharesSeam(ILevelWrapper levelWrapper, int face, int otherFace);
+	
+	/**
+	 * Rigid motion from storage face {@code fromFace} to {@code toFace} as Cubism's
+	 * 12 value row-major rotation + translation array, or null when unavailable.
+	 */
+	int[] getSeamMotion(ILevelWrapper levelWrapper, int fromFace, int toFace);
+	
 }

@@ -123,13 +123,19 @@ public abstract class AbstractImmersivePortalsAccessor implements IImmersivePort
 		
 		// The 26.4 portal view renderer keeps its own view flag. It is read reflectively so
 		// the DH build works with both the old and the new Immersive Portals renderer.
-		return isRenderingPortalViews();
+		return isRenderingPortalViewsInternal();
 	}
 	
 	private static Method portalViewCheckMethod = null;
 	private static boolean portalViewCheckInitialized = false;
 	
-	private static boolean isRenderingPortalViews()
+	@Override
+	public boolean isRenderingPortalViews() { return isRenderingPortalViewsInternal(); }
+	
+	/** Static form used by the projection matrix capture hook. */
+	public static boolean isRenderingPortalViewsStatic() { return isRenderingPortalViewsInternal(); }
+	
+	private static boolean isRenderingPortalViewsInternal()
 	{
 		if (!portalViewCheckInitialized)
 		{
@@ -180,9 +186,10 @@ public abstract class AbstractImmersivePortalsAccessor implements IImmersivePort
 		@Override
 		public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event)
 		{
-			// needed because otherwise DH doesn't render to the level anyway
-			// and will probably render the level the player is currently in instead
-			if (this.immersivePortals.isRenderingPortal())
+			// Actual portal traversal cannot render source LODs; portal destination views
+			// render the destination level LODs with the destination camera instead.
+			if (this.immersivePortals.isRenderingPortal()
+				&& !this.immersivePortals.isRenderingPortalViews())
 			{
 				event.cancelEvent();
 			}
